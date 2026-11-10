@@ -1,0 +1,12 @@
+TFT Screen -> 4.0 TFT SPI 480x320
+    User Manual -> https://www.lcdwiki.com/res/MSP4021/4.0inch_SPI_Module_MSP4020&MSP4021_User_Manual_EN.pdf
+
+Stepper Motor Driver -> DRV8825
+    Datasheet -> https://www.ti.com/lit/ds/symlink/drv8825.pdf
+
+Stepper Motor -> Two Trees 17HS4401
+
+Speaker -> Adafruit Industries Mono Enclosed Speaker - 1W 8 Ohm
+
+Audio Amplifier -> Adafruit Mono 2.5W Class D Audio Amplifier - PAM8302
+    Datasheet -> https://cdn-shop.adafruit.com/datasheets/PAM8302A.pdf
