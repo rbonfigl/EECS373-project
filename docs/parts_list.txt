@@ -10,3 +10,9 @@ Speaker -> Adafruit Industries Mono Enclosed Speaker - 1W 8 Ohm
 
 Audio Amplifier -> Adafruit Mono 2.5W Class D Audio Amplifier - PAM8302
     Datasheet -> https://cdn-shop.adafruit.com/datasheets/PAM8302A.pdf
+
+IMU -> BNO055 Breakout 9DOF 
+    Datasheet -> https://learn.adafruit.com/adafruit-bno055-absolute-orientation-sensor/downloads
+
+Pixy2
+    Reference -> https://media.digikey.com/pdf/Data%20Sheets/Seeed%20Technology/102991074_Web.pdf
