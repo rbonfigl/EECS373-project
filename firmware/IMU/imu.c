@@ -9,10 +9,6 @@
 #define RECEIVE_FLAG (XMC_I2C_CH_STATUS_FLAG_RECEIVE_INDICATION | XMC_I2C_CH_STATUS_FLAG_ALTERNATIVE_RECEIVE_INDICATION)
 #define I2C_CH XMC_I2C0_CH1
 
-volatile uint32_t debug_tcsr = 0;
-volatile uint32_t debug_i2c_status = 0;
-volatile uint32_t debug_tbuf_busy = 0;
-
 bool check_ack(){
     //wait until ack is recieved
     for(int i = 0; i < 100000; i++){
