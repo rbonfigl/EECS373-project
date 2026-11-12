@@ -24,6 +24,8 @@ void check_receive(){
     }
     XMC_I2C_CH_ClearStatusFlag(I2C_CH, RECEIVE_FLAG);
 }
+
+
 bool write_reg(uint8_t reg, uint8_t val){
     bool success = false;
 
@@ -73,7 +75,6 @@ bool read_reg(uint8_t reg, uint8_t* data, uint8_t amount){
         else{
             XMC_I2C_CH_MasterReceiveAck(I2C_CH);
         }
-
         check_receive();
         data[i] = XMC_I2C_CH_GetReceivedData(I2C_CH);
 
@@ -84,7 +85,58 @@ bool read_reg(uint8_t reg, uint8_t* data, uint8_t amount){
     success = true;
     return success;
 
+}
 
+bool IMU_Init(void){
+    //from power on to config time
+    XMC_Delay(700);
+
+    //enter config mode
+    if(write_reg(0x3D, 0x00) == false){
+        return false;
+    }
+
+    XMC_Delay(30);
+
+    //config IMU fusion mode
+    if(write_reg(0x3D, 0x08) == false){
+        return false;
+    }
+
+    XMC_Delay(30);
+
+    return true;
+}
+
+//could maybe optimize
+bool read_roll_pitch(float* roll, float* pitch){
+
+    uint8_t rollYLSB = 0;
+    uint8_t rollYMSB = 0;
+    if(read_reg(0x1C, &rollYLSB,1) == false){
+        return false;
+    }
+    if(read_reg(0x1D, &rollYMSB,1) == false){
+        return false;
+    }
+
+    int16_t raw_roll = (int16_t)((rollYMSB << 8) | rollYLSB);
+    *roll = raw_roll / 16.0f; //16 LSB
+
+
+    uint8_t pitchXLSB = 0;
+    uint8_t pitchXMSB = 0;
+    if(read_reg(0x1E, &pitchXLSB,1) == false){
+        return false;
+    }
+    if(read_reg(0x1F, &pitchXMSB,1) == false){
+        return false;
+    }
+    int16_t raw_pitch = (int16_t)((pitchXMSB << 8) | pitchXLSB);
+    *pitch = raw_pitch / 16.0f; //16 LSB
+
+    
+    return true;
 }
 
 /* [] END OF FILE */
