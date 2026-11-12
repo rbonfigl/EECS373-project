@@ -41,6 +41,7 @@
 #include "cy_utils.h"
 #include "imu.h"
 #include <stdio.h>
+#include "stepper.h"
 
 #define IMU_CHIP_ID 0x00
 
@@ -71,14 +72,15 @@ int main(void)
     //uint8_t chip_id = 0;
     //bool read_success = read_reg(IMU_CHIP_ID, &chip_id, 1);
 
-    IMU_Init();
+    //IMU_Init();
 
     float roll = 0;
     float pitch = 0;
     for (;;)
     {
-        read_roll_pitch(&roll, &pitch);
-        printf("IMU: Roll = %.1f  Pitch = %.1f\n", roll, pitch);
+        stepper_move_test();
+        //read_roll_pitch(&roll, &pitch);
+        //printf("IMU: Roll = %.1f  Pitch = %.1f\n", roll, pitch);
 
         XMC_Delay(100);
     }
