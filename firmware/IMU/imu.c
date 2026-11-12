@@ -9,20 +9,38 @@
 #define RECEIVE_FLAG (XMC_I2C_CH_STATUS_FLAG_RECEIVE_INDICATION | XMC_I2C_CH_STATUS_FLAG_ALTERNATIVE_RECEIVE_INDICATION)
 #define I2C_CH XMC_I2C0_CH1
 
-void check_ack(){
-    while((XMC_I2C_CH_GetStatusFlag(I2C_CH) & XMC_I2C_CH_STATUS_FLAG_ACK_RECEIVED) == 0U)
-    {
-        //wait for ACK from slave
+volatile uint32_t debug_tcsr = 0;
+volatile uint32_t debug_i2c_status = 0;
+volatile uint32_t debug_tbuf_busy = 0;
+
+bool check_ack(){
+    //wait until ack is recieved
+    for(int i = 0; i < 100000; i++){
+        if((XMC_I2C_CH_GetStatusFlag(I2C_CH) & XMC_I2C_CH_STATUS_FLAG_ACK_RECEIVED) == 0U){
+            continue;
+        }
+        else{
+            XMC_I2C_CH_ClearStatusFlag(I2C_CH, XMC_I2C_CH_STATUS_FLAG_ACK_RECEIVED); //clear ACK flag
+            return true;
+        }
     }
     XMC_I2C_CH_ClearStatusFlag(I2C_CH, XMC_I2C_CH_STATUS_FLAG_ACK_RECEIVED); //clear ACK flag
+    return false;
 }
-void check_receive(){
+
+bool check_receive(){
     // Wait until data is received
-    while ((XMC_I2C_CH_GetStatusFlag(I2C_CH) & RECEIVE_FLAG) == 0U)
-    {
-        // Wait for received byte
+    for(int i = 0; i < 100000; i++){
+        if((XMC_I2C_CH_GetStatusFlag(I2C_CH) & RECEIVE_FLAG) == 0U){
+            continue;
+        }
+        else{
+            XMC_I2C_CH_ClearStatusFlag(I2C_CH, RECEIVE_FLAG);
+            return true;
+        }
     }
     XMC_I2C_CH_ClearStatusFlag(I2C_CH, RECEIVE_FLAG);
+    return false;
 }
 
 
@@ -33,16 +51,25 @@ bool write_reg(uint8_t reg, uint8_t val){
 
     //send the chip address to start transaction
     XMC_I2C_CH_MasterStart(I2C_CH, BNO055_ADDR, XMC_I2C_CH_CMD_WRITE);
-    check_ack();
+    if (!check_ack()){
+        XMC_I2C_CH_MasterStop(I2C_CH);
+        return false;
+    }
 
     //trasmit the reg address
     XMC_I2C_CH_MasterTransmit(I2C_CH, reg);
-    check_ack();
+    if (!check_ack()){
+        XMC_I2C_CH_MasterStop(I2C_CH);
+        return false;
+    }
 
 
     //transit the val address
     XMC_I2C_CH_MasterTransmit(I2C_CH, val);
-    check_ack();
+    if (!check_ack()){
+        XMC_I2C_CH_MasterStop(I2C_CH);
+        return false;
+    }
 
     XMC_I2C_CH_MasterStop(I2C_CH);
 
@@ -57,15 +84,24 @@ bool read_reg(uint8_t reg, uint8_t* data, uint8_t amount){
 
     //send the chip address to start transaction
     XMC_I2C_CH_MasterStart(I2C_CH, BNO055_ADDR, XMC_I2C_CH_CMD_WRITE);
-    check_ack();
+    if (!check_ack()){
+        XMC_I2C_CH_MasterStop(I2C_CH);
+        return false;
+    }
 
     //trasmit the reg address
     XMC_I2C_CH_MasterTransmit(I2C_CH, reg);
-    check_ack();
+    if (!check_ack()){
+        XMC_I2C_CH_MasterStop(I2C_CH);
+        return false;
+    }
 
     //switch from write to read without losing the bus
     XMC_I2C_CH_MasterRepeatedStart(I2C_CH, BNO055_ADDR,XMC_I2C_CH_CMD_READ);
-    check_ack();
+    if (!check_ack()){
+        XMC_I2C_CH_MasterStop(I2C_CH);
+        return false;
+    }
 
     //gettings data
     for(int i = 0; i < amount; i++){
@@ -75,7 +111,10 @@ bool read_reg(uint8_t reg, uint8_t* data, uint8_t amount){
         else{
             XMC_I2C_CH_MasterReceiveAck(I2C_CH);
         }
-        check_receive();
+        if (!check_receive()){
+            XMC_I2C_CH_MasterStop(I2C_CH);
+            return false;
+        }
         data[i] = XMC_I2C_CH_GetReceivedData(I2C_CH);
 
     }

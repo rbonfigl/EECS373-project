@@ -40,8 +40,22 @@
 #include "cybsp.h"
 #include "cy_utils.h"
 #include "imu.h"
+#include <stdio.h>
 
 #define IMU_CHIP_ID 0x00
+
+
+int _write(int file, char *ptr, int len)
+{
+    (void)file;
+    for (int i = 0; i < len; i++){
+        if (ptr[i] == '\n'){
+            XMC_UART_CH_Transmit(CYBSP_DEBUG_UART_HW, '\r');
+        }
+        XMC_UART_CH_Transmit(CYBSP_DEBUG_UART_HW, ptr[i]);
+    }
+    return len;
+}
 
 int main(void)
 {
@@ -54,11 +68,19 @@ int main(void)
         CY_ASSERT(0);
     }
 
-    uint8_t chip_id = 0;
-    bool read_success = read_reg(IMU_CHIP_ID, &chip_id, 1);
+    //uint8_t chip_id = 0;
+    //bool read_success = read_reg(IMU_CHIP_ID, &chip_id, 1);
 
+    IMU_Init();
+
+    float roll = 0;
+    float pitch = 0;
     for (;;)
     {
+        read_roll_pitch(&roll, &pitch);
+        printf("IMU: Roll = %.1f  Pitch = %.1f\n", roll, pitch);
+
+        XMC_Delay(100);
     }
 }
 
