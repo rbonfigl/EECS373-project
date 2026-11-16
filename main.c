@@ -74,15 +74,18 @@ int main(void)
 
     //IMU_Init();
 
-    float roll = 0;
-    float pitch = 0;
+    //float roll = 0;
+    //float pitch = 0;
+    stepper_init();
+    stepper_set_x(10.0f);
     for (;;)
     {
-        stepper_move_test();
+        
+        stepper_move_x();
         //read_roll_pitch(&roll, &pitch);
         //printf("IMU: Roll = %.1f  Pitch = %.1f\n", roll, pitch);
 
-        XMC_Delay(100);
+        XMC_Delay(5);
     }
 }
 
