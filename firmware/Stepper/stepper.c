@@ -8,7 +8,7 @@
 #define XPORT XMC_GPIO_PORT1
 #define XSTEP 0
 #define XDIR  1
-#define MAX_ANGLE 15.0f //need to test
+#define MAX_ANGLE 45.0f //need to test
 #define STEPS_PER_ANGLE 1.0f //need to test
 
 static int32_t current_x;
@@ -52,7 +52,7 @@ void stepper_move_x(void){
     XMC_DelayUs(5);
 
     XMC_GPIO_SetOutputHigh(XPORT, XSTEP);
-    XMC_DelayUs(5);
+    XMC_DelayUs(1);
     XMC_GPIO_SetOutputLow(XPORT, XSTEP);
 
     current_x += direction;

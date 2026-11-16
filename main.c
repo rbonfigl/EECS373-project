@@ -69,21 +69,24 @@ int main(void)
         CY_ASSERT(0);
     }
 
+    XMC_Delay(1200);
     //uint8_t chip_id = 0;
     //bool read_success = read_reg(IMU_CHIP_ID, &chip_id, 1);
 
-    //IMU_Init();
+    IMU_Init();
+    XMC_Delay(10);
 
-    //float roll = 0;
-    //float pitch = 0;
+    float roll = 0;
+    float pitch = 0;
     stepper_init();
-    stepper_set_x(10.0f);
+    XMC_Delay(10);
+    
     for (;;)
-    {
-        
+    {    
+        read_roll_pitch(&roll, &pitch);
+        stepper_set_x(pitch);
         stepper_move_x();
-        //read_roll_pitch(&roll, &pitch);
-        //printf("IMU: Roll = %.1f  Pitch = %.1f\n", roll, pitch);
+        printf("IMU: Roll = %.1f  Pitch = %.1f\n", roll, pitch);
 
         XMC_Delay(5);
     }

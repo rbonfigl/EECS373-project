@@ -124,7 +124,7 @@ bool read_reg(uint8_t reg, uint8_t* data, uint8_t amount){
 
 bool IMU_Init(void){
     //from power on to config time
-    XMC_Delay(700);
+    XMC_Delay(1000);
 
     //enter config mode
     if(write_reg(0x3D, 0x00) == false){
