@@ -74,17 +74,18 @@ int main(void)
     //bool read_success = read_reg(IMU_CHIP_ID, &chip_id, 1);
 
     IMU_Init();
-    XMC_Delay(10);
+    XMC_Delay(100);
 
     float roll = 0;
     float pitch = 0;
     stepper_init();
-    XMC_Delay(10);
-    
+    XMC_Delay(100);
     for (;;)
     {    
         read_roll_pitch(&roll, &pitch);
-        stepper_set_x(pitch);
+        stepper_set_y(pitch);
+        stepper_move_y();
+        stepper_set_x(roll);
         stepper_move_x();
         printf("IMU: Roll = %.1f  Pitch = %.1f\n", roll, pitch);
 
