@@ -41,8 +41,12 @@
 #include "cy_utils.h"
 #include "imu.h"
 #include <stdio.h>
+#include "xmc_spi.h"
+#include "xmc_gpio.h"
 
 #define IMU_CHIP_ID 0x00
+
+
 
 
 int _write(int file, char *ptr, int len)
@@ -67,7 +71,6 @@ int main(void)
     {
         CY_ASSERT(0);
     }
-
     //uint8_t chip_id = 0;
     //bool read_success = read_reg(IMU_CHIP_ID, &chip_id, 1);
 
