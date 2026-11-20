@@ -190,4 +190,9 @@ bool read_roll_pitch(float* roll, float* pitch){
     return true;
 }
 
+void sensor_filter(float roll, float pitch, float* filtered_roll, float* filtered_pitch){
+    
+
+}
+
 /* [] END OF FILE */

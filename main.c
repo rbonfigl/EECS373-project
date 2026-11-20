@@ -42,6 +42,7 @@
 #include "imu.h"
 #include <stdio.h>
 #include "stepper.h"
+#include <math.h>
 
 #define IMU_CHIP_ID 0x00
 
@@ -70,24 +71,45 @@ int main(void)
     }
 
     XMC_Delay(1200);
-    //uint8_t chip_id = 0;
-    //bool read_success = read_reg(IMU_CHIP_ID, &chip_id, 1);
 
     IMU_Init();
     XMC_Delay(100);
 
     float roll = 0;
     float pitch = 0;
+
+    read_roll_pitch(&roll, &pitch);
+    float filtered_roll = roll;
+    float filtered_pitch = pitch;
+    
+    float last_roll = 0;
+    float last_pitch = 0;
+
     stepper_init();
     XMC_Delay(100);
+
     for (;;)
     {    
-        read_roll_pitch(&roll, &pitch);
-        stepper_set_y(pitch);
+        if(read_roll_pitch(&roll, &pitch)){
+            //imu low pass
+            filtered_roll = (0.8f * filtered_roll) + 0.2f * roll;
+            filtered_pitch = (0.8f * filtered_pitch) + 0.2f * pitch;
+
+            //imu deadband
+            if(fabsf(filtered_roll - last_roll) > 1.0f){
+                last_roll = filtered_roll;
+                stepper_set_x(filtered_roll);
+            }
+
+            if(fabsf(filtered_pitch - last_pitch) > 1.0f){
+                last_pitch = filtered_pitch;
+                stepper_set_y(filtered_pitch);
+            }
+            
+        }
         stepper_move_y();
-        stepper_set_x(roll);
         stepper_move_x();
-        printf("IMU: Roll = %.1f  Pitch = %.1f\n", roll, pitch);
+        //printf("IMU: Roll = %.1f  Pitch = %.1f\n", roll, pitch);
 
         XMC_Delay(5);
     }
