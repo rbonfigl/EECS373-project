@@ -46,7 +46,25 @@
 
 #define IMU_CHIP_ID 0x00
 
+//word size = 8 bits (1 byte)
+#define SYNC1 0xC1 //16 bit sync
+#define SYNC2 0xAE 
+#define PACKET 0x20 // packet type
+#define LENGTH 0x02 //packet length
+#define SIG 0x01    // signature requested
+#define BLOCKS 0x01 // maximum blocks
 
+uint8_t get_ball[6] = {SYNC1, SYNC2, PACKET, LENGTH, SIG, BLOCKS};
+
+uint8_t ball_response[19];
+
+void get_blocks(){
+for (int i = 0;i<6;i++){
+XMC_SPI_CH_Transmit(XMC_SPI1_CH1, get_ball[i], XMC_SPI_CH_MODE_STANDARD);
+}
+XMC_SPI_CH_Receive(XMC_SPI1_CH1,  XMC_SPI_CH_MODE_STANDARD);
+XMC_SPI_CH_GetReceivedData();
+}
 
 
 int _write(int file, char *ptr, int len)
@@ -75,6 +93,7 @@ int main(void)
     //bool read_success = read_reg(IMU_CHIP_ID, &chip_id, 1);
 
     IMU_Init();
+
 
     float roll = 0;
     float pitch = 0;
