@@ -1168,7 +1168,7 @@
                         <Param id="SclkoutOutputMaster" value="MasterShiftClock"/>
                         <Param id="SclkoutOutputSlave" value="SCLKOUTNone"/>
                         <Param id="SelectControl" value="Direct"/>
-                        <Param id="ShiftClockSignalSclkout" value="XMC_SPI_CH_BRG_SHIFT_CLOCK_PASSIVE_LEVEL_0_DELAY_ENABLED"/>
+                        <Param id="ShiftClockSignalSclkout" value="XMC_SPI_CH_BRG_SHIFT_CLOCK_PASSIVE_LEVEL_1_DELAY_DISABLED"/>
                         <Param id="ShowSystemRelatedOutputs" value="false"/>
                         <Param id="StandardReceiveBufferEvent" value="false"/>
                         <Param id="StandardReceiveBufferEventSRSel" value="0"/>
