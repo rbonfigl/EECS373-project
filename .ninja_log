@@ -84,3 +84,6 @@
 259	508	8168313799059656	build/APP_KIT_XMC47_RELAX_V1/Debug/mtb-example-xmc-empty-app.elf	3bd58db5a6e9716c
 11	286	8168315615976027	C:/Users/bonfi/EECS373_MarbleMaze/MarbleMaze/build/Debug/local/firmware/Stepper/stepper.o	dbd71ce6cf4ee841
 286	529	8168315618732199	build/APP_KIT_XMC47_RELAX_V1/Debug/mtb-example-xmc-empty-app.elf	3bd58db5a6e9716c
+773	4432	8170908151572174	C:/Users/bonfi/EECS373_MarbleMaze/MarbleMaze/build/Debug/local/firmware/IMU/imu.o	d12f4c504591c252
+1300	4465	8170908156859777	C:/Users/bonfi/EECS373_MarbleMaze/MarbleMaze/build/Debug/local/main.o	6001f147f8b7173
+4466	7543	8170908188495689	build/APP_KIT_XMC47_RELAX_V1/Debug/mtb-example-xmc-empty-app.elf	3bd58db5a6e9716c
