@@ -9,6 +9,20 @@
 #define RECEIVE_FLAG (XMC_I2C_CH_STATUS_FLAG_RECEIVE_INDICATION | XMC_I2C_CH_STATUS_FLAG_ALTERNATIVE_RECEIVE_INDICATION)
 #define I2C_CH XMC_I2C0_CH1
 
+bool i2c_tx_ready(void)
+{
+    uint32_t timeout = 100000;
+
+    while (XMC_USIC_CH_GetTransmitBufferStatus(I2C_CH) ==
+           XMC_USIC_CH_TBUF_STATUS_BUSY)
+    {
+        if (--timeout == 0)
+            return false;
+    }
+
+    return true;
+}
+
 bool check_ack(){
     //wait until ack is recieved
     for(int i = 0; i < 100000; i++){
@@ -92,6 +106,11 @@ bool read_reg(uint8_t reg, uint8_t* data, uint8_t amount){
     bool success = false;
 
     XMC_I2C_CH_ClearStatusFlag(I2C_CH, 0xFFFFFFFFU);
+
+    if (!i2c_tx_ready()) {
+        return false;
+    }
+
 
     //send the chip address to start transaction
     XMC_I2C_CH_MasterStart(I2C_CH, BNO055_ADDR, XMC_I2C_CH_CMD_WRITE);
