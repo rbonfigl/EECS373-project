@@ -63,12 +63,23 @@ int _write(int file, char *ptr, int len)
     return len;
 }
 
+//systick
+volatile uint32_t system_ms = 0;
+
+void SysTick_Handler(void)
+{
+    system_ms++;
+}
+
 int main(void)
 {
     cy_rslt_t result;
 
     /* Initialize the device and board peripherals */
     result = cybsp_init();
+    if (SysTick_Config(SystemCoreClock / 1000U) != 0) {
+        CY_ASSERT(0);
+    }
     if (result != CY_RSLT_SUCCESS)
     {
         CY_ASSERT(0);
@@ -94,30 +105,38 @@ int main(void)
     stepper_init();
     XMC_Delay(100);
 
+    uint32_t last_step = system_ms;
+    uint32_t last_imu = system_ms;
+
     for (;;)
     {    
-        if(read_roll_pitch(&roll, &pitch)){
-            //imu low pass
-            filtered_roll = (0.8f * filtered_roll) + 0.2f * roll;
-            filtered_pitch = (0.8f * filtered_pitch) + 0.2f * pitch;
+        uint32_t current_systick = system_ms;
+        if(current_systick - last_imu >= 10){
+            if(read_roll_pitch(&roll, &pitch)){
+                //imu low pass
+                filtered_roll = (0.8f * filtered_roll) + 0.2f * roll;
+                filtered_pitch = (0.8f * filtered_pitch) + 0.2f * pitch;
 
-            //imu deadband
-            if(fabsf(filtered_roll - last_roll) > 1.0f){
-                last_roll = filtered_roll;
-                stepper_set_x(filtered_roll);
-            }
+                //imu deadband
+                if(fabsf(filtered_roll - last_roll) > 1.0f){
+                    last_roll = filtered_roll;
+                    stepper_set_x(filtered_roll);
+                }
 
-            if(fabsf(filtered_pitch - last_pitch) > 1.0f){
-                last_pitch = filtered_pitch;
-                stepper_set_y(filtered_pitch);
+                if(fabsf(filtered_pitch - last_pitch) > 1.0f){
+                    last_pitch = filtered_pitch;
+                    stepper_set_y(filtered_pitch);
+                }
+                
             }
-            
+            last_imu = current_systick;
         }
-        stepper_move_y();
-        stepper_move_x();
-        //printf("IMU: Roll = %.1f  Pitch = %.1f\n", roll, pitch);
-
-        XMC_Delay(5);
+        if(current_systick - last_step >= 5){
+            stepper_move_y();
+            stepper_move_x();
+            last_step = current_systick;
+        }
+        //printf("IMU: Roll = %.1f  Pitch = %.1f CLOCK = %d\n", roll, pitch, SystemCoreClock);
     }
 }
 
