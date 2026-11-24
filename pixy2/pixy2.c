@@ -63,21 +63,25 @@ return true; //return true if successful, otherwise return false and deselect
 }
 
 bool blocks_recieve(){
-    for (int i=0;i<20;i++){
-    XMC_SPI_CH_Receive(XMC_SPI1_CH1, XMC_SPI_CH_MODE_STANDARD);   
+    while (pixy_receive != 0xAF){
+    XMC_SPI_CH_Receive(XMC_SPI1_CH1, XMC_SPI_CH_MODE_STANDARD);
     if (wait_rx() == false){
             XMC_SPI_CH_DisableSlaveSelect(XMC_SPI1_CH1);
             return false;} //just use previous data if failure
-    pixy_receive = XMC_SPI_CH_GetReceivedData(XMC_SPI1_CH1);
+    pixy_receive = XMC_SPI_CH_GetReceivedData(XMC_SPI1_CH1);}
+    
+    for (int i = 0;i<20;i++){
+        XMC_SPI_CH_Receive(XMC_SPI1_CH1, XMC_SPI_CH_MODE_STANDARD);
+        if (wait_rx() == false){
+            XMC_SPI_CH_DisableSlaveSelect(XMC_SPI1_CH1);
+            return false;}
+            pixy_receive = XMC_SPI_CH_GetReceivedData(XMC_SPI1_CH1);
+            pixy_data[i] = pixy_receive;
+    }       
     /*if ((i == 0 && pixy_receive != 0xAF) || (i == 1 && pixy_receive != 0xC1)){
         XMC_SPI_CH_DisableSlaveSelect(XMC_SPI1_CH1);
         return false;
     }*/
-    pixy_data[i] = pixy_receive;
-
-}
-    
-
     pixy_xprev = pixy_x; //update current and previous x and y values
     pixy_yprev = pixy_y;
     pixy_x = ((uint16_t)pixy_data[9]<<8) | pixy_data[8];

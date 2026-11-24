@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<Configuration app="BACKEND" formatVersion="15" lastSavedWith="Configurator Backend" lastSavedWithVersion="3.90.0" toolsPackage="ModusToolbox 3.9.0" xmlns="http://cypress.com/xsd/cydesignfile_v7">
+<Configuration app="BACKEND" formatVersion="15" lastSavedWith="Configurator Backend" lastSavedWithVersion="3.80.0" toolsPackage="ModusToolbox 3.8.0" xmlns="http://cypress.com/xsd/cydesignfile_v7">
     <Devices>
         <Device mpn="XMC4700-F144x2048">
             <BlockConfig>
@@ -682,7 +682,7 @@
                         <Param id="inFlash" value="true"/>
                         <Param id="input_hysteresis" value="XMC_GPIO_INPUT_HYSTERESIS_STANDARD"/>
                         <Param id="input_mode" value="XMC_GPIO_MODE_INPUT_TRISTATE"/>
-                        <Param id="io_function" value="XMC_GPIO_INPUT_OUTPUT"/>
+                        <Param id="io_function" value="XMC_GPIO_INPUT"/>
                         <Param id="output_level" value="XMC_GPIO_OUTPUT_LEVEL_LOW"/>
                         <Param id="output_mode" value="XMC_GPIO_MODE_OUTPUT_PUSH_PULL"/>
                         <Param id="output_strength" value="XMC_GPIO_OUTPUT_STRENGTH_NONE"/>
@@ -1149,7 +1149,7 @@
                         <Param id="InvertSignalPolarityOfDX1" value="false"/>
                         <Param id="InvertSignalPolarityOfDX2" value="false"/>
                         <Param id="InvertSignalPolarityOfOutputSignals" value="false"/>
-                        <Param id="InvertTheSignalPolarityOfSELOxSignals" value="false"/>
+                        <Param id="InvertTheSignalPolarityOfSELOxSignals" value="true"/>
                         <Param id="KeepTheSlaveSelectSignalActive" value="false"/>
                         <Param id="MSLSEvent" value="false"/>
                         <Param id="MclkoutOutput" value="MCLKOUTNone"/>
