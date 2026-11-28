@@ -682,7 +682,7 @@
                         <Param id="inFlash" value="true"/>
                         <Param id="input_hysteresis" value="XMC_GPIO_INPUT_HYSTERESIS_STANDARD"/>
                         <Param id="input_mode" value="XMC_GPIO_MODE_INPUT_TRISTATE"/>
-                        <Param id="io_function" value="XMC_GPIO_INPUT_OUTPUT"/>
+                        <Param id="io_function" value="XMC_GPIO_INPUT"/>
                         <Param id="output_level" value="XMC_GPIO_OUTPUT_LEVEL_LOW"/>
                         <Param id="output_mode" value="XMC_GPIO_MODE_OUTPUT_PUSH_PULL"/>
                         <Param id="output_strength" value="XMC_GPIO_OUTPUT_STRENGTH_NONE"/>
@@ -1178,7 +1178,7 @@
                         <Param id="AlternativeInterrupt" value="false"/>
                         <Param id="AlternativeInterruptSRSel" value="0"/>
                         <Param id="BoudRateGeneratorEvent" value="false"/>
-                        <Param id="BusSpeed" value="1000.0"/>
+                        <Param id="BusSpeed" value="2000.0"/>
                         <Param id="ClockDividerMode" value="XMC_USIC_CH_BRG_CLOCK_DIVIDER_MODE_NORMAL"/>
                         <Param id="DX1InputStageMaster" value="DX1None"/>
                         <Param id="DX2InputStageMaster" value="DX2None"/>
@@ -1197,7 +1197,7 @@
                         <Param id="InvertSignalPolarityOfDX1" value="false"/>
                         <Param id="InvertSignalPolarityOfDX2" value="false"/>
                         <Param id="InvertSignalPolarityOfOutputSignals" value="false"/>
-                        <Param id="InvertTheSignalPolarityOfSELOxSignals" value="false"/>
+                        <Param id="InvertTheSignalPolarityOfSELOxSignals" value="true"/>
                         <Param id="KeepTheSlaveSelectSignalActive" value="false"/>
                         <Param id="MSLSEvent" value="false"/>
                         <Param id="MclkoutOutput" value="MCLKOUTNone"/>
@@ -1216,7 +1216,7 @@
                         <Param id="SclkoutOutputMaster" value="MasterShiftClock"/>
                         <Param id="SclkoutOutputSlave" value="SCLKOUTNone"/>
                         <Param id="SelectControl" value="Direct"/>
-                        <Param id="ShiftClockSignalSclkout" value="XMC_SPI_CH_BRG_SHIFT_CLOCK_PASSIVE_LEVEL_1_DELAY_DISABLED"/>
+                        <Param id="ShiftClockSignalSclkout" value="XMC_SPI_CH_BRG_SHIFT_CLOCK_PASSIVE_LEVEL_0_DELAY_DISABLED"/>
                         <Param id="ShowSystemRelatedOutputs" value="false"/>
                         <Param id="StandardReceiveBufferEvent" value="false"/>
                         <Param id="StandardReceiveBufferEventSRSel" value="0"/>
