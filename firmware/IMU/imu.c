@@ -9,6 +9,20 @@
 #define RECEIVE_FLAG (XMC_I2C_CH_STATUS_FLAG_RECEIVE_INDICATION | XMC_I2C_CH_STATUS_FLAG_ALTERNATIVE_RECEIVE_INDICATION)
 #define I2C_CH XMC_I2C0_CH1
 
+bool i2c_tx_ready(void)
+{
+    uint32_t timeout = 100000;
+
+    while (XMC_USIC_CH_GetTransmitBufferStatus(I2C_CH) ==
+           XMC_USIC_CH_TBUF_STATUS_BUSY)
+    {
+        if (--timeout == 0)
+            return false;
+    }
+
+    return true;
+}
+
 bool check_ack(){
     //wait until ack is recieved
     for(int i = 0; i < 100000; i++){
@@ -48,6 +62,11 @@ bool write_reg(uint8_t reg, uint8_t val){
     //send the chip address to start transaction
     XMC_I2C_CH_MasterStart(I2C_CH, BNO055_ADDR, XMC_I2C_CH_CMD_WRITE);
     if (!check_ack()){
+        XMC_USIC_CH_SetTransmitBufferStatus(
+            I2C_CH,
+            XMC_USIC_CH_TBUF_STATUS_SET_IDLE
+        );
+
         XMC_I2C_CH_MasterStop(I2C_CH);
         return false;
     }
@@ -55,6 +74,11 @@ bool write_reg(uint8_t reg, uint8_t val){
     //trasmit the reg address
     XMC_I2C_CH_MasterTransmit(I2C_CH, reg);
     if (!check_ack()){
+        XMC_USIC_CH_SetTransmitBufferStatus(
+            I2C_CH,
+            XMC_USIC_CH_TBUF_STATUS_SET_IDLE
+        );
+
         XMC_I2C_CH_MasterStop(I2C_CH);
         return false;
     }
@@ -63,6 +87,11 @@ bool write_reg(uint8_t reg, uint8_t val){
     //transit the val address
     XMC_I2C_CH_MasterTransmit(I2C_CH, val);
     if (!check_ack()){
+        XMC_USIC_CH_SetTransmitBufferStatus(
+            I2C_CH,
+            XMC_USIC_CH_TBUF_STATUS_SET_IDLE
+        );
+
         XMC_I2C_CH_MasterStop(I2C_CH);
         return false;
     }
@@ -78,9 +107,19 @@ bool read_reg(uint8_t reg, uint8_t* data, uint8_t amount){
 
     XMC_I2C_CH_ClearStatusFlag(I2C_CH, 0xFFFFFFFFU);
 
+    if (!i2c_tx_ready()) {
+        return false;
+    }
+
+
     //send the chip address to start transaction
     XMC_I2C_CH_MasterStart(I2C_CH, BNO055_ADDR, XMC_I2C_CH_CMD_WRITE);
     if (!check_ack()){
+        XMC_USIC_CH_SetTransmitBufferStatus(
+            I2C_CH,
+            XMC_USIC_CH_TBUF_STATUS_SET_IDLE
+        );
+
         XMC_I2C_CH_MasterStop(I2C_CH);
         return false;
     }
@@ -88,6 +127,11 @@ bool read_reg(uint8_t reg, uint8_t* data, uint8_t amount){
     //trasmit the reg address
     XMC_I2C_CH_MasterTransmit(I2C_CH, reg);
     if (!check_ack()){
+        XMC_USIC_CH_SetTransmitBufferStatus(
+            I2C_CH,
+            XMC_USIC_CH_TBUF_STATUS_SET_IDLE
+        );
+
         XMC_I2C_CH_MasterStop(I2C_CH);
         return false;
     }
@@ -95,6 +139,11 @@ bool read_reg(uint8_t reg, uint8_t* data, uint8_t amount){
     //switch from write to read without losing the bus
     XMC_I2C_CH_MasterRepeatedStart(I2C_CH, BNO055_ADDR,XMC_I2C_CH_CMD_READ);
     if (!check_ack()){
+        XMC_USIC_CH_SetTransmitBufferStatus(
+            I2C_CH,
+            XMC_USIC_CH_TBUF_STATUS_SET_IDLE
+        );
+        
         XMC_I2C_CH_MasterStop(I2C_CH);
         return false;
     }
@@ -124,7 +173,7 @@ bool read_reg(uint8_t reg, uint8_t* data, uint8_t amount){
 
 bool IMU_Init(void){
     //from power on to config time
-    XMC_Delay(700);
+    //XMC_Delay(1000);
 
     //enter config mode
     if(write_reg(0x3D, 0x00) == false){
@@ -145,33 +194,18 @@ bool IMU_Init(void){
 
 //could maybe optimize
 bool read_roll_pitch(float* roll, float* pitch){
+    uint8_t data[4];
 
-    uint8_t rollYLSB = 0;
-    uint8_t rollYMSB = 0;
-    if(read_reg(0x1C, &rollYLSB,1) == false){
-        return false;
-    }
-    if(read_reg(0x1D, &rollYMSB,1) == false){
+    if (!read_reg(0x1C, data, 4)) {
         return false;
     }
 
-    int16_t raw_roll = (int16_t)((rollYMSB << 8) | rollYLSB);
-    *roll = raw_roll / 16.0f; //16 LSB
+    int16_t raw_roll = (int16_t)((data[1] << 8) | data[0]);
+    int16_t raw_pitch = (int16_t)((data[3] << 8) | data[2]);
 
+    *roll = raw_roll / 16.0f;
+    *pitch = raw_pitch / 16.0f;
 
-    uint8_t pitchXLSB = 0;
-    uint8_t pitchXMSB = 0;
-    if(read_reg(0x1E, &pitchXLSB,1) == false){
-        return false;
-    }
-    if(read_reg(0x1F, &pitchXMSB,1) == false){
-        return false;
-    }
-    int16_t raw_pitch = (int16_t)((pitchXMSB << 8) | pitchXLSB);
-    *pitch = raw_pitch / 16.0f; //16 LSB
-
-    
     return true;
 }
-
 /* [] END OF FILE */

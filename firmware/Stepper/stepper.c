@@ -1,0 +1,105 @@
+#include "cybsp.h"
+#include "cy_utils.h"
+#include "xmc4_gpio.h"
+#include "xmc_gpio.h"
+#include <stdint.h>
+#include <stdbool.h>
+
+#define PORT XMC_GPIO_PORT1
+#define XSTEP 0
+#define XDIR  1
+#define YSTEP 8
+#define YDIR 10
+#define MAX_ANGLE 45.0f //need to test
+#define STEPS_PER_ANGLE_ROLL 0.5f //need to test
+#define STEPS_PER_ANGLE_PITCH 1.0f //need to test
+
+static int32_t current_x;
+static int32_t target_x;
+static int32_t current_y;
+static int32_t target_y;
+
+void stepper_init(void){
+
+    current_x = 0;
+    target_x = 0;
+    current_y = 0;
+    target_y = 0;
+
+    XMC_GPIO_SetOutputLow(PORT, XSTEP);
+    XMC_GPIO_SetOutputLow(PORT, XDIR);
+
+    XMC_GPIO_SetOutputLow(PORT, YSTEP);
+    XMC_GPIO_SetOutputLow(PORT, YDIR);
+}
+
+void stepper_set_x(float angle){
+    if(angle > MAX_ANGLE){
+        angle = MAX_ANGLE;
+    }
+    else if(angle < -MAX_ANGLE){
+        angle = -MAX_ANGLE;
+    }
+
+    target_x = angle * STEPS_PER_ANGLE_ROLL;
+}
+
+
+void stepper_move_x(void){
+    if(target_x == current_x){
+        return;
+    }
+    //determine direction
+    int direction;
+    if(target_x > current_x){
+        XMC_GPIO_SetOutputHigh(PORT, XDIR);
+        direction = 1;
+    }
+    else{
+        XMC_GPIO_SetOutputLow(PORT, XDIR);
+        direction = -1;
+    }
+    XMC_DelayUs(5);
+
+    XMC_GPIO_SetOutputHigh(PORT, XSTEP);
+    XMC_DelayUs(5);
+    XMC_GPIO_SetOutputLow(PORT, XSTEP);
+
+    current_x += direction;
+}
+
+void stepper_set_y(float angle){
+    if(angle > MAX_ANGLE){
+        angle = MAX_ANGLE;
+    }
+    else if(angle < -MAX_ANGLE){
+        angle = -MAX_ANGLE;
+    }
+
+    target_y = angle * STEPS_PER_ANGLE_PITCH;
+}
+
+
+void stepper_move_y(void){
+    if(target_y == current_y){
+        return;
+    }
+    //determine direction
+    int direction;
+    if(target_y > current_y){
+        XMC_GPIO_SetOutputLow(PORT, YDIR);
+        direction = 1;
+    }
+    else{
+        XMC_GPIO_SetOutputHigh(PORT, YDIR);
+        direction = -1;
+    }
+    XMC_DelayUs(5);
+
+    XMC_GPIO_SetOutputHigh(PORT, YSTEP);
+    XMC_DelayUs(5);
+    XMC_GPIO_SetOutputLow(PORT, YSTEP);
+
+    current_y += direction;
+}
+

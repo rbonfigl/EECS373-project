@@ -43,12 +43,16 @@
 #include <stdio.h>
 #include "xmc_spi.h"
 #include "xmc_gpio.h"
+#include "lcd.h"
 #include "pixy2.h"
+
+#include "lcd.h" 
+#include "stepper.h"
+#include <math.h>
 
 #define IMU_CHIP_ID 0x00
 
-uint16_t pixyx = 0;
-uint16_t pixyy = 0;
+
 
 
 int _write(int file, char *ptr, int len)
@@ -63,12 +67,23 @@ int _write(int file, char *ptr, int len)
     return len;
 }
 
+//systick
+volatile uint32_t system_ms = 0;
+
+void SysTick_Handler(void)
+{
+    system_ms++;
+}
+
 int main(void)
 {
     cy_rslt_t result;
 
     /* Initialize the device and board peripherals */
     result = cybsp_init();
+    if (SysTick_Config(SystemCoreClock / 1000U) != 0) {
+        CY_ASSERT(0);
+    }
     if (result != CY_RSLT_SUCCESS)
     {
         CY_ASSERT(0);
@@ -76,21 +91,74 @@ int main(void)
     //uint8_t chip_id = 0;
     //bool read_success = read_reg(IMU_CHIP_ID, &chip_id, 1);
 
- //   IMU_Init();
+    XMC_Delay(1200);
 
+    
+    /*SCREEN TEST CODE */
 
-   //float roll = 0;
-    //float pitch = 0;
-    volatile bool work = false ;
+    ILI9488_Init();
+    setRotation(3);                                                           // landscape, 480 x 320
+    fillScreen(ILI9488_WHITE);
+
+    fillRect(40, 30, 400, 80, ILI9488_BLACK);                                 // title box
+    ILI9488_printText("Marble Maze", 108, 54, ILI9488_WHITE, ILI9488_BLACK, 4);
+
+    fillRect(150, 200, 180, 70, ILI9488_DARKGREEN);                           // Play button
+    ILI9488_printText("Play", 192, 219, ILI9488_WHITE, ILI9488_DARKGREEN, 4);
+
+    /*SCREEN TEST CODE END */
+
+    XMC_Delay(100);
+
+    uint16_t pixyx = 0;
+    uint16_t pixyy = 0;
+
+    float roll = 0;
+    float pitch = 0;
+
+    read_roll_pitch(&roll, &pitch);
+    float filtered_roll = roll;
+    float filtered_pitch = pitch;
+    
+    float last_roll = 0;
+    float last_pitch = 0;
+
+    stepper_init();
+    XMC_Delay(100);
+
+    uint32_t last_step = system_ms;
+    uint32_t last_imu = system_ms;
+
     for (;;)
-    {
-       // read_roll_pitch(&roll, &pitch);
-        //printf("IMU: Roll = %.1f  Pitch = %.1f\n", roll, pitch);
+    { 
+        get_blocks(&pixyx, &pixyy);
+        uint32_t current_systick = system_ms;
+        if(current_systick - last_imu >= 10){
+            if(read_roll_pitch(&roll, &pitch)){
+                //imu low pass
+                filtered_roll = (0.8f * filtered_roll) + 0.2f * roll;
+                filtered_pitch = (0.8f * filtered_pitch) + 0.2f * pitch;
 
-        work = get_blocks(&pixyx,&pixyy);
-        printf("X = %u,  Y = %u\n", pixyx, pixyy);
+                //imu deadband
+                if(fabsf(filtered_roll - last_roll) > 1.0f){
+                    last_roll = filtered_roll;
+                    stepper_set_x(filtered_roll);
+                }
 
-        XMC_Delay(100);
+                if(fabsf(filtered_pitch - last_pitch) > 1.0f){
+                    last_pitch = filtered_pitch;
+                    stepper_set_y(filtered_pitch);
+                }
+                
+            }
+            last_imu = current_systick;
+        }
+        if(current_systick - last_step >= 5){
+            stepper_move_y();
+            stepper_move_x();
+            last_step = current_systick;
+        }
+        //printf("IMU: Roll = %.1f  Pitch = %.1f CLOCK = %d\n", roll, pitch, SystemCoreClock);
     }
 }
 
