@@ -13,6 +13,7 @@
 #define BLOCKS 0x01 // maximum blocks
 #define Pixysel XMC_SPI_CH_SLAVE_SELECT_0 // chip select 0 is for the pixy
 #define TIMEOUT 500000
+#define CHANNEL XMC_SPI1_CH0
 
 volatile uint8_t get_ball[6] = {SYNC1, SYNC2, PACKET, LENGTH, SIG, BLOCKS};
 volatile uint8_t pixy_data[20];
@@ -24,39 +25,39 @@ volatile uint16_t pixy_yprev = 0;
 
 bool wait_tx(){ //just to avoid being stuck in limbo. might add more to catch other flags or whatever
     for (int i = 0;i<TIMEOUT;i++){
-        if ((XMC_SPI_CH_GetStatusFlag(XMC_SPI1_CH1) & XMC_SPI_CH_STATUS_FLAG_TRANSMIT_SHIFT_INDICATION) != 0U){
-            XMC_SPI_CH_ClearStatusFlag(XMC_SPI1_CH1, XMC_SPI_CH_STATUS_FLAG_TRANSMIT_SHIFT_INDICATION);
+        if ((XMC_SPI_CH_GetStatusFlag(CHANNEL) & XMC_SPI_CH_STATUS_FLAG_TRANSMIT_SHIFT_INDICATION) != 0U){
+            XMC_SPI_CH_ClearStatusFlag(CHANNEL, XMC_SPI_CH_STATUS_FLAG_TRANSMIT_SHIFT_INDICATION);
             return true;
         }}
-        XMC_SPI_CH_ClearStatusFlag(XMC_SPI1_CH1, XMC_SPI_CH_STATUS_FLAG_TRANSMIT_SHIFT_INDICATION);
+        XMC_SPI_CH_ClearStatusFlag(CHANNEL, XMC_SPI_CH_STATUS_FLAG_TRANSMIT_SHIFT_INDICATION);
         return false;
     }
 
 bool wait_rx(){ 
     for (int i = 0;i<TIMEOUT;i++){
-        if (((XMC_SPI_CH_GetStatusFlag(XMC_SPI1_CH1) & (XMC_SPI_CH_STATUS_FLAG_RECEIVE_INDICATION | XMC_SPI_CH_STATUS_FLAG_ALTERNATIVE_RECEIVE_INDICATION)) != 0U)){
-            XMC_SPI_CH_ClearStatusFlag(XMC_SPI1_CH1, XMC_SPI_CH_STATUS_FLAG_RECEIVE_INDICATION);
-            XMC_SPI_CH_ClearStatusFlag(XMC_SPI1_CH1, XMC_SPI_CH_STATUS_FLAG_ALTERNATIVE_RECEIVE_INDICATION);
+        if (((XMC_SPI_CH_GetStatusFlag(CHANNEL) & (XMC_SPI_CH_STATUS_FLAG_RECEIVE_INDICATION | XMC_SPI_CH_STATUS_FLAG_ALTERNATIVE_RECEIVE_INDICATION)) != 0U)){
+            XMC_SPI_CH_ClearStatusFlag(CHANNEL, XMC_SPI_CH_STATUS_FLAG_RECEIVE_INDICATION);
+            XMC_SPI_CH_ClearStatusFlag(CHANNEL, XMC_SPI_CH_STATUS_FLAG_ALTERNATIVE_RECEIVE_INDICATION);
             return true;
         }}
-        XMC_SPI_CH_ClearStatusFlag(XMC_SPI1_CH1, XMC_SPI_CH_STATUS_FLAG_RECEIVE_INDICATION);
-        XMC_SPI_CH_ClearStatusFlag(XMC_SPI1_CH1, XMC_SPI_CH_STATUS_FLAG_ALTERNATIVE_RECEIVE_INDICATION);
+        XMC_SPI_CH_ClearStatusFlag(CHANNEL, XMC_SPI_CH_STATUS_FLAG_RECEIVE_INDICATION);
+        XMC_SPI_CH_ClearStatusFlag(CHANNEL, XMC_SPI_CH_STATUS_FLAG_ALTERNATIVE_RECEIVE_INDICATION);
         return false;
         
     }
 
 
 bool blocks_request(){
-    XMC_SPI_CH_EnableSlaveSelect(XMC_SPI1_CH1, XMC_SPI_CH_SLAVE_SELECT_0);
+    XMC_SPI_CH_EnableSlaveSelect(CHANNEL, XMC_SPI_CH_SLAVE_SELECT_0);
     for (int i = 0;i<6;i++){
-        XMC_SPI_CH_Transmit(XMC_SPI1_CH1, get_ball[i], XMC_SPI_CH_MODE_STANDARD);
+        XMC_SPI_CH_Transmit(CHANNEL, get_ball[i], XMC_SPI_CH_MODE_STANDARD);
         if (wait_tx() == false){
-            XMC_SPI_CH_DisableSlaveSelect(XMC_SPI1_CH1);
+            XMC_SPI_CH_DisableSlaveSelect(CHANNEL);
             return false;} //wait for transaction to finish and clear flags
             if (wait_rx() == false){
-            XMC_SPI_CH_DisableSlaveSelect(XMC_SPI1_CH1);
+            XMC_SPI_CH_DisableSlaveSelect(CHANNEL);
             return false;}
-        XMC_SPI_CH_GetReceivedData(XMC_SPI1_CH1); // get rid of recieved data
+        XMC_SPI_CH_GetReceivedData(CHANNEL); // get rid of recieved data
         
 } 
 return true; //return true if successful, otherwise return false and deselect
@@ -64,18 +65,18 @@ return true; //return true if successful, otherwise return false and deselect
 
 bool blocks_recieve(){
     while (pixy_receive != 0xAF){
-    XMC_SPI_CH_Receive(XMC_SPI1_CH1, XMC_SPI_CH_MODE_STANDARD);
+    XMC_SPI_CH_Receive(CHANNEL, XMC_SPI_CH_MODE_STANDARD);
     if (wait_rx() == false){
-            XMC_SPI_CH_DisableSlaveSelect(XMC_SPI1_CH1);
+            XMC_SPI_CH_DisableSlaveSelect(CHANNEL);
             return false;} //just use previous data if failure
-    pixy_receive = XMC_SPI_CH_GetReceivedData(XMC_SPI1_CH1);}
+    pixy_receive = XMC_SPI_CH_GetReceivedData(CHANNEL);}
     
     for (int i = 0;i<20;i++){
-        XMC_SPI_CH_Receive(XMC_SPI1_CH1, XMC_SPI_CH_MODE_STANDARD);
+        XMC_SPI_CH_Receive(CHANNEL, XMC_SPI_CH_MODE_STANDARD);
         if (wait_rx() == false){
-            XMC_SPI_CH_DisableSlaveSelect(XMC_SPI1_CH1);
+            XMC_SPI_CH_DisableSlaveSelect(CHANNEL);
             return false;}
-            pixy_receive = XMC_SPI_CH_GetReceivedData(XMC_SPI1_CH1);
+            pixy_receive = XMC_SPI_CH_GetReceivedData(CHANNEL);
             pixy_data[i] = pixy_receive;
     }       
     /*if ((i == 0 && pixy_receive != 0xAF) || (i == 1 && pixy_receive != 0xC1)){
@@ -86,7 +87,7 @@ bool blocks_recieve(){
     pixy_yprev = pixy_y;
     pixy_x = ((uint16_t)pixy_data[9]<<8) | pixy_data[8];
     pixy_y = ((uint16_t)pixy_data[11]<<8) | pixy_data[10];
-    XMC_SPI_CH_DisableSlaveSelect(XMC_SPI1_CH1);
+    XMC_SPI_CH_DisableSlaveSelect(CHANNEL);
     return true;
 }
 
