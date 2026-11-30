@@ -43,6 +43,8 @@
 #include <stdio.h>
 #include "xmc_spi.h"
 #include "xmc_gpio.h"
+#include "lcd.h"
+#include "pixy2.h"
 
 #include "firmware/LCD/lcd.h" 
 #include "stepper.h"
@@ -100,6 +102,9 @@ int main(void)
 
     XMC_Delay(100);
 
+    uint16_t pixyx = 0;
+    uint16_t pixyy = 0;
+
     float roll = 0;
     float pitch = 0;
 
@@ -117,7 +122,8 @@ int main(void)
     uint32_t last_imu = system_ms;
 
     for (;;)
-    {    
+    { 
+        get_blocks(&pixyx, &pixyy);
         uint32_t current_systick = system_ms;
         if(current_systick - last_imu >= 10){
             if(read_roll_pitch(&roll, &pitch)){
