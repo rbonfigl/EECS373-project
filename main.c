@@ -44,7 +44,7 @@
 #include "xmc_spi.h"
 #include "xmc_gpio.h"
 
-#include "lcd.h" 
+#include "firmware/LCD/lcd.h" 
 #include "stepper.h"
 #include <math.h>
 
@@ -94,15 +94,7 @@ int main(void)
     
     /*SCREEN TEST CODE */
 
-    ILI9488_Init();
-    setRotation(3);                                                           // landscape, 480 x 320
-    fillScreen(ILI9488_WHITE);
 
-    fillRect(40, 30, 400, 80, ILI9488_BLACK);                                 // title box
-    ILI9488_printText("Marble Maze", 108, 54, ILI9488_WHITE, ILI9488_BLACK, 4);
-
-    fillRect(150, 200, 180, 70, ILI9488_DARKGREEN);                           // Play button
-    ILI9488_printText("Play", 192, 219, ILI9488_WHITE, ILI9488_DARKGREEN, 4);
 
     /*SCREEN TEST CODE END */
 

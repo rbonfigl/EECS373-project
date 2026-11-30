@@ -8,7 +8,7 @@
 
 #define TFT_SPI_CHANNEL    XMC_SPI1_CH1
 
-static uint8_t rotationNum=1;
+static uint8_t rotationNum = 1;
 static bool _cp437    = false;
 
 //uint8_t frm_buf[65536] = {0};
