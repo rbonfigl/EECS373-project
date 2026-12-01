@@ -41,7 +41,6 @@ void autonomous_update(int ball_x, int ball_y){
         error_y = target_y - ball_y;
     }
 
-    
 }
 
 bool autonomous_finished(){
