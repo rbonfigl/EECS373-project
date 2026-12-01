@@ -1,4 +1,4 @@
-#include "Autonomous/autonomous.h"
+/*#include "Autonomous/autonomous.h"
 
 #define WAYPOINT_SIZE 5 //this is the area around the waypoint (test it)
 
@@ -48,3 +48,4 @@ bool autonomous_finished(){
         return true;
     }
 }
+    */

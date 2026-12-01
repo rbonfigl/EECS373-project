@@ -45,6 +45,7 @@
 #include "xmc_gpio.h"
 #include "stepper.h"
 #include <math.h>
+#include "speaker.h"
 
 #define IMU_CHIP_ID 0x00
 
@@ -107,6 +108,7 @@ int main(void)
 
     uint32_t last_step = system_ms;
     uint32_t last_imu = system_ms;
+    speaker_play_melody();
 
     for (;;)
     {    
