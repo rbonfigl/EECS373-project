@@ -18,7 +18,7 @@
 #include <math.h>
 
 //Game Constants
-#define GAME_DURATION_MS        60000U
+#define GAME_DURATION_MS        30000U
 #define SYSTICK_FREQ            1000U
 
 //Portrait LCD Dimensions
@@ -169,13 +169,32 @@ void update_timer(void){
 
     if (elapsed >= GAME_DURATION_MS){
         seconds = 0;
-    } else{
+    }
+    else{
         seconds = (GAME_DURATION_MS - elapsed + 999U) / 1000U;
     }
 
     if (seconds != remaining_seconds){
+
+        //Update Minutes
+        if (seconds / 60 != remaining_seconds / 60){
+            drawChar(124, 48, '0' + seconds / 60,
+                     ILI9488_WHITE, ILI9488_BLACK, 4);
+        }
+
+        //Update Tens of Seconds
+        if ((seconds % 60) / 10 != (remaining_seconds % 60) / 10){
+            drawChar(172, 48, '0' + (seconds % 60) / 10,
+                     ILI9488_WHITE, ILI9488_BLACK, 4);
+        }
+
+        //Update Ones of Seconds
+        if (seconds % 10 != remaining_seconds % 10){
+            drawChar(196, 48, '0' + seconds % 10,
+                     ILI9488_WHITE, ILI9488_BLACK, 4);
+        }
+
         remaining_seconds = seconds;
-        //display_timer();                  LCD refresh temporarily disabled: previously stalled gameplay.
     }
 }
 
@@ -304,11 +323,11 @@ int main(void){
     init_buttons();
 
     //Initialize IMU
-    if (!IMU_Init()){
-        printf("IMU initialization failed\n");
-        while (1){
-        }
-    }
+    // if (!IMU_Init()){
+    //     printf("IMU initialization failed\n");
+    //     while (1){
+    //     }
+    // }
 
     //Initialize Stepper Motors
     stepper_init();
@@ -355,7 +374,7 @@ int main(void){
 
             case PLAYING:
 
-                //update_timer(); // Updates remaining_seconds only while LCD refresh is disabled.
+                update_timer(); // Updates remaining_seconds only while LCD refresh is disabled.
                 check_win_lose();
 
                 if (gameState == PLAYING){
