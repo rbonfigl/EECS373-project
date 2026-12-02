@@ -5,5 +5,6 @@
 void screen_init(); 
 void drawTitle();
 void modeSelection(); 
-void drawCircle(); 
+void drawMarble(); 
+void drawMaze(); 
 void mazeGameplay(int ball_xpos, int ball_ypos); 

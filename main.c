@@ -47,6 +47,7 @@
 #include "pixy2.h"
 
 #include "firmware/LCD/lcd.h" 
+#include "firmware/LCD/ui.h"
 #include "stepper.h"
 #include <math.h>
 
@@ -96,7 +97,13 @@ int main(void)
     
     /*SCREEN TEST CODE */
 
-
+    screen_init(); 
+    drawTitle();
+    XMC_Delay(100);
+    modeSelection();
+    XMC_Delay(100); 
+    drawMaze(); 
+    
 
     /*SCREEN TEST CODE END */
 
