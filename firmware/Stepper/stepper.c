@@ -11,7 +11,7 @@
 #define YSTEP 8
 #define YDIR 10
 #define MAX_ANGLE 45.0f //need to test
-#define STEPS_PER_ANGLE_ROLL 0.5f //need to test
+#define STEPS_PER_ANGLE_ROLL 1.0f //need to test
 #define STEPS_PER_ANGLE_PITCH 1.0f //need to test
 
 static int32_t current_x;

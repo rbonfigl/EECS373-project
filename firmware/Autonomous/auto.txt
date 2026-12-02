@@ -1,0 +1,8 @@
+Planning out autonomous mode
+-Pixy2 reads marble position
+-Autonomous code compares position to target waypoint
+-stepper motor moves maze towards location using X and Y motor
+
+Hardcode
+Maze layout in 2D array
+And all way points(intersections)

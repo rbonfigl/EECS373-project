@@ -8,6 +8,9 @@
 #include "stepper.h"
 #include "pixy2.h"
 #include "lcd.h"
+#include "speaker.h"
+#include "xmc_ccu4.h"
+
 
 #include <stdio.h>
 #include <stdint.h>
@@ -47,6 +50,7 @@
 #define FILTER_PREVIOUS         0.8f
 #define FILTER_CURRENT          0.2f
 #define IMU_DEADBAND            1.0f
+#define IMU_CHIP_ID 0x00
 
 //Game Colors
 #define BACKGROUND_COLOR        ILI9488_WHITE
@@ -117,6 +121,15 @@ int _write(int file, char *ptr, int len){
 //SysTick Handler
 void SysTick_Handler(void){
     system_ms++;
+}
+void CCU40_1_IRQHandler(void){
+
+    XMC_CCU4_SLICE_ClearEvent(
+        CCU40_CC41,
+        XMC_CCU4_SLICE_IRQ_ID_PERIOD_MATCH
+    );
+
+    speaker_isr();
 }
 
 void init_buttons(void){
@@ -287,6 +300,7 @@ void start_game(void){
     fillScreen(BACKGROUND_COLOR);
     display_maze();
     display_timer();
+    speaker_start();
 
     //Reset Timing Variables
     game_start = system_ms;
@@ -306,7 +320,17 @@ int main(void){
     if (SysTick_Config(SystemCoreClock / SYSTICK_FREQ) != 0){
         CY_ASSERT(0);
     }
+
+    NVIC_SetPriority(CCU40_1_IRQn,10);
+    NVIC_ClearPendingIRQ(CCU40_1_IRQn);
+    NVIC_EnableIRQ(CCU40_1_IRQn);
+    NVIC_SetPriority(SysTick_IRQn,5);
+
+    __enable_irq();
+
     XMC_Delay(1200);
+
+    
 
     
     /*SCREEN TEST CODE */
@@ -323,12 +347,6 @@ int main(void){
 
     XMC_Delay(100);
 
-    uint16_t pixyx = 0;
-    uint16_t pixyy = 0;
-
-    float roll = 0;
-    float pitch = 0;
-
     read_roll_pitch(&roll, &pitch);
     float filtered_roll = roll;
     float filtered_pitch = pitch;
@@ -337,6 +355,7 @@ int main(void){
     float last_pitch = 0;
 
     stepper_init();
+    IMU_Init();
     XMC_Delay(100);
     //Display Main Menu
     display_main_menu();
@@ -360,7 +379,6 @@ int main(void){
                 break;
 
             case PLAYING:
-
                 //update_timer();               THIS IS CAUSING SOMETHING TO GET STUCK
                 check_win_lose();
 
@@ -377,6 +395,7 @@ int main(void){
                     check_win_lose();
                 }
                 if (gameState == WIN || gameState == LOSE){
+                    speaker_stop();
                     stepper_set_x(0.0f);
                     stepper_set_y(0.0f);
                     display_end_screen();
@@ -406,5 +425,4 @@ int main(void){
         }
     }
 }
-
 
