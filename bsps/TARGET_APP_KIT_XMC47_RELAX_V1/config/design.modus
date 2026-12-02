@@ -194,10 +194,10 @@
                         <Param id="inFlash" value="true"/>
                         <Param id="input_hysteresis" value="XMC_GPIO_INPUT_HYSTERESIS_STANDARD"/>
                         <Param id="input_mode" value="XMC_GPIO_MODE_INPUT_TRISTATE"/>
-                        <Param id="io_function" value="XMC_GPIO_HWCTRL"/>
+                        <Param id="io_function" value="XMC_GPIO_INPUT_OUTPUT"/>
                         <Param id="output_level" value="XMC_GPIO_OUTPUT_LEVEL_LOW"/>
                         <Param id="output_mode" value="XMC_GPIO_MODE_OUTPUT_PUSH_PULL"/>
-                        <Param id="output_strength" value="XMC_GPIO_OUTPUT_STRENGTH_STRONG_MEDIUM_EDGE"/>
+                        <Param id="output_strength" value="XMC_GPIO_OUTPUT_STRENGTH_NONE"/>
                     </Parameters>
                 </Personality>
                 <Personality template="xmc_pin" version="1.0" instance="UgYk4cZEVT0">
@@ -816,7 +816,7 @@
                 </Net>
                 <Mux name="dout0" location="usic[1].ch[0]">
                     <Arm>
-                        <Port name="ioss[0].port[0].pin[5].hw_out[0]"/>
+                        <Port name="ioss[0].port[0].pin[5].digital_out[0]"/>
                     </Arm>
                 </Mux>
                 <Mux name="dout0" location="usic[1].ch[1]">
