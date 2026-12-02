@@ -46,6 +46,7 @@
 #include "stepper.h"
 #include <math.h>
 #include "speaker.h"
+#include "xmc_ccu4.h"
 
 #define IMU_CHIP_ID 0x00
 
@@ -72,6 +73,16 @@ void SysTick_Handler(void)
     system_ms++;
 }
 
+void CCU40_1_IRQHandler(void){
+
+    XMC_CCU4_SLICE_ClearEvent(
+        CCU40_CC41,
+        XMC_CCU4_SLICE_IRQ_ID_PERIOD_MATCH
+    );
+
+    speaker_isr();
+}
+
 int main(void)
 {
     cy_rslt_t result;
@@ -85,6 +96,12 @@ int main(void)
     {
         CY_ASSERT(0);
     }
+    NVIC_SetPriority(CCU40_1_IRQn,10);
+    NVIC_ClearPendingIRQ(CCU40_1_IRQn);
+    NVIC_EnableIRQ(CCU40_1_IRQn);
+    NVIC_SetPriority(SysTick,5);
+
+    __enable_irq();
     //uint8_t chip_id = 0;
     //bool read_success = read_reg(IMU_CHIP_ID, &chip_id, 1);
 
@@ -108,7 +125,7 @@ int main(void)
 
     uint32_t last_step = system_ms;
     uint32_t last_imu = system_ms;
-    speaker_play_melody();
+    speaker_start();
 
     for (;;)
     {    
