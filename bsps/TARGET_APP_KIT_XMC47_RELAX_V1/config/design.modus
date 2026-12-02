@@ -692,7 +692,7 @@
                         <Param id="AlternativeInterrupt" value="false"/>
                         <Param id="AlternativeInterruptSRSel" value="0"/>
                         <Param id="BoudRateGeneratorEvent" value="false"/>
-                        <Param id="BusSpeed" value="2000.0"/>
+                        <Param id="BusSpeed" value="14400.0"/>
                         <Param id="ClockDividerMode" value="XMC_USIC_CH_BRG_CLOCK_DIVIDER_MODE_NORMAL"/>
                         <Param id="DX1InputStageMaster" value="DX1None"/>
                         <Param id="DX2InputStageMaster" value="DX2None"/>
