@@ -5,6 +5,16 @@
 #include "xmc_dac.h"
 
 #define DAC_CHANNEL 0
+#define TIMER_RATE 8000 //8 interrupts per ms
+#define DAC_HIGH 2304 // 2048 + 256
+#define DAC_LOW 1792 //2048 - 256
+#define MELODY_SIZE 142
+
+static int32_t phase = 0;
+static volatile bool playing = false;
+static uint32_t note_index = 0;
+static uint32_t duration_count = 0;
+
 
 typedef struct {
     int freq;
@@ -79,34 +89,51 @@ static const Note melody[] = {
     {1568,250}, {2093,250}
 };
 
-#define MELODY_SIZE (sizeof(melody)/sizeof(melody[0]))
+void speaker_start(){
+    phase = 0;
+    note_index = 0;
+    duration_count = 0;
+    playing = true;
+}
 
-void speaker_play(int freq, int duration_ms){
+void speaker_stop(void){
 
-    if(freq <= 0 || duration_ms <= 0) return;
-
-    //cycles = freq * time in seconds
-    int cycles = (freq*duration_ms)/1000;
-    //period is 1/f but delay is in us
-    int half_period = 500000/freq;
-
-    for(int i = 0; i < cycles; i++){
-
-        XMC_DAC_CH_Write(XMC_DAC0, DAC_CHANNEL, 2304);
-        XMC_DelayUs(half_period);
-
-        XMC_DAC_CH_Write(XMC_DAC0, DAC_CHANNEL, 1792);
-        XMC_DelayUs(half_period);
-    }
+    playing = false;
 
     XMC_DAC_CH_Write(XMC_DAC0, DAC_CHANNEL, 2048);
 }
 
-void speaker_play_melody(){
+void speaker_isr(){
 
-    for(int i = 0; i < MELODY_SIZE; i++){
+    if(!playing) return;
 
-        speaker_play(melody[i].freq,
-                     melody[i].duration_ms);
+    int freq = melody[note_index].freq;
+    int duration = melody[note_index].duration_ms;
+
+    phase += freq;
+
+    if(phase >= TIMER_RATE){
+        phase-=TIMER_RATE;
+    }
+    
+    if(phase < TIMER_RATE / 2){
+        XMC_DAC_CH_Write(XMC_DAC0, DAC_CHANNEL, DAC_HIGH);
+    }
+    else{
+        XMC_DAC_CH_Write(XMC_DAC0, DAC_CHANNEL, DAC_LOW);
+    }
+
+    duration_count++;
+
+    if(duration_count > duration * 8){ // times 8 because 8 interrupts per ms
+        if(note_index < MELODY_SIZE){
+            duration_count = 0;
+            note_index++;
+            phase = 0;
+        }
+        else{
+            playing = false;
+            XMC_DAC_CH_Write(XMC_DAC0, DAC_CHANNEL, 2048);
+        }
     }
 }
