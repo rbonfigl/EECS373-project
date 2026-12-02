@@ -400,7 +400,7 @@ int main(void){
         if (gameState != PLAYING){
             if (system_ms - last_step >= STEPPER_INTERVAL){
                 stepper_move_y();
-                stepper_move_x();`
+                stepper_move_x();
                 last_step = system_ms;
             }
         }
