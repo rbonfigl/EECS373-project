@@ -1,6 +1,9 @@
 # https://clangd.llvm.org/config.html
 Completion:
   HeaderInsertion: Never
+  
+CompileFlags:
+  CompilationDatabase: build
 
 InlayHints:
   Enabled: true

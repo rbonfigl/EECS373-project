@@ -4,6 +4,7 @@
 #include "xmc_spi.h"
 
 #include "imu.h"
+#include "firmware/LCD/ui.h"
 #include "stepper.h"
 #include "pixy2.h"
 #include "lcd.h"
@@ -307,14 +308,34 @@ int main(void){
     }
     XMC_Delay(1200);
 
-    //Initialize LCD
-    ILI9488_Init();
-    setRotation(SCREEN_ROTATION);
-    //Initialize Buttons
-    init_buttons();
-    //Initialize IMU
-    IMU_Init();
-    //Initialize Stepper Motors
+    
+    /*SCREEN TEST CODE */
+
+    screen_init(); 
+    drawTitle();
+    XMC_Delay(100);
+    modeSelection();
+    XMC_Delay(100); 
+    drawMaze(); 
+    
+
+    /*SCREEN TEST CODE END */
+
+    XMC_Delay(100);
+
+    uint16_t pixyx = 0;
+    uint16_t pixyy = 0;
+
+    float roll = 0;
+    float pitch = 0;
+
+    read_roll_pitch(&roll, &pitch);
+    float filtered_roll = roll;
+    float filtered_pitch = pitch;
+    
+    float last_roll = 0;
+    float last_pitch = 0;
+
     stepper_init();
     XMC_Delay(100);
     //Display Main Menu
