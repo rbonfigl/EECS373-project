@@ -33,7 +33,7 @@
 //Update Intervals (ms)
 #define IMU_INTERVAL            10U
 #define STEPPER_INTERVAL        5U
-#define PIXY_INTERVAL           40U
+#define PIXY_INTERVAL           20U
 #define LCD_INTERVAL            100U
 #define BUTTON_DEBOUNCE         50U
 
@@ -382,10 +382,14 @@ int main(void){
                         manual_control();
                     }
                     //Pixy2 Marble Tracking
-                    // if (system_ms - last_pixy >= PIXY_INTERVAL){
-                    //     ball_detected = get_blocks(&pixyx, &pixyy);
-                    //     last_pixy = system_ms;
-                    // } // Disabled while investigating Pixy2 status flag stall.
+                    if (system_ms - last_pixy >= PIXY_INTERVAL){
+                        ball_detected = get_blocks(&pixyx, &pixyy);
+                        last_pixy = system_ms;
+
+                        //maps to LCD, erases old marble and draws new one
+                        //if not detected, marble stays at last position
+                        updateMarble(ball_detected, (int)pixyx, (int)pixyy);
+                    }
                     
                     check_win_lose();
                 }
@@ -421,4 +425,3 @@ int main(void){
         }
     }
 }
-
