@@ -36,6 +36,7 @@
 #define PIXY_INTERVAL           20U
 #define LCD_INTERVAL            100U
 #define BUTTON_DEBOUNCE         50U
+#define AUTON_INTERVAL          20U
 
 //IMU Constants
 #define FILTER_PREVIOUS         0.8f
@@ -74,6 +75,7 @@ uint32_t last_imu = 0;
 uint32_t last_step = 0;
 uint32_t last_pixy = 0;
 uint32_t last_lcd = 0;
+uint32_t last_auton = 0;
 uint32_t remaining_seconds = 60;
 
 //IMU Variables
@@ -232,15 +234,17 @@ void auton_control(void){
     float auton_stepper_x;
     float auton_stepper_y;
 
-    if (ball_detected && stepper_angles(pixyx,pixyy,&auton_stepper_x,&auton_stepper_y)){
+    if (ball_detected && (current_systick - last_auton >= AUTON_INTERVAL) && stepper_angles(pixyx,pixyy,&auton_stepper_x,&auton_stepper_y)){
     stepper_set_y(auton_stepper_y);
     stepper_set_x(auton_stepper_x);
 
-    if (current_systick - last_step >= STEPPER_INTERVAL){
+    last_auton = current_systick;
+}
+if (current_systick - last_step >= STEPPER_INTERVAL){
         stepper_move_y();
         stepper_move_x();
         last_step = current_systick;
-}}}
+}}
 
 void check_win_lose(void){
     //Lose Condition
