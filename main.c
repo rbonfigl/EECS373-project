@@ -7,6 +7,7 @@
 #include "firmware/LCD/ui.h"
 #include "stepper.h"
 #include "pixy2.h"
+#include "auton.h"
 #include "lcd.h"
 #include "speaker.h"
 #include "xmc_ccu4.h"
@@ -26,9 +27,8 @@
 #define SCREEN_HEIGHT           480
 
 //Goal Constants
-#define GOAL_X                  0
-#define GOAL_Y                  0
-#define GOAL_TOLERANCE          0
+#define GOAL_ROW                6
+#define GOAL_COL                2
 
 //Update Intervals (ms)
 #define IMU_INTERVAL            10U
@@ -142,7 +142,7 @@ void display_mode_selection(void){
                  i == (int)selected_mode ? ILI9488_BLACK : ILI9488_WHITE);
     }
     fillRect(0, 440, SCREEN_WIDTH, SCREEN_HEIGHT - 440, ILI9488_WHITE);
-    if (selected_mode == MANUAL_MODE){
+    if ((selected_mode == MANUAL_MODE) || (selected_mode == AUTONOMOUS_MODE)){
         ILI9488_printText("B2: Start game", 76, 449, ILI9488_BLACK, ILI9488_WHITE, 2);
     }
     else{
@@ -226,11 +226,21 @@ void manual_control(void){
     }
 }
 
-/*
+//AUTONOMOUS MAZE-SOLVING
+void auton_control(void){
+    uint32_t current_systick = system_ms;
+    float auton_stepper_x;
+    float auton_stepper_y;
 
-IMPLEMENT AUTONOMOUS MAZE-SOLVING FUNCTION(S)
+    if (ball_detected && stepper_angles(pixyx,pixyy,&auton_stepper_x,&auton_stepper_y)){
+    stepper_set_y(auton_stepper_y);
+    stepper_set_x(auton_stepper_x);
 
-*/
+    if (current_systick - last_step >= STEPPER_INTERVAL){
+        stepper_move_y();
+        stepper_move_x();
+        last_step = current_systick;
+}}}
 
 void check_win_lose(void){
     //Lose Condition
@@ -240,7 +250,12 @@ void check_win_lose(void){
     }
 
     //Win Condition
-    //CHECK IF MARBLE HAS REACHED HOLE
+    int row, col;
+    if (ball_detected && pixy_grid_convert(pixyx,pixyy,&row, &col)){
+        if ((row == GOAL_ROW) && col == GOAL_COL){
+            gameState = WIN;
+        }
+    }
 }
 
 void display_end_screen(void){
@@ -367,7 +382,7 @@ int main(void){
                     }
                     display_mode_selection();
                 }
-                else if (b2 && selected_mode == MANUAL_MODE){
+                else if ((b2 && selected_mode == MANUAL_MODE) || (b2 && selected_mode == AUTONOMOUS_MODE)){
                     start_game();
                 }
                 break;
@@ -380,6 +395,10 @@ int main(void){
                 if (gameState == PLAYING){
                     if (selected_mode == MANUAL_MODE){
                         manual_control();
+                    }
+                    if (selected_mode == AUTONOMOUS_MODE){
+                        auton_control();
+
                     }
                     //Pixy2 Marble Tracking
                     if (system_ms - last_pixy >= PIXY_INTERVAL){

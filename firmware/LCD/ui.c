@@ -14,6 +14,7 @@ enum {
     MAZE_WIDTH = 320,
     MAZE_HEIGHT = 351,
 
+
     WALL_THICKNESS = 2, //2pixel thickness for interior walls
     OUTER_WALL_THICKNESS = 3,//3px for exterior 
 
@@ -56,6 +57,9 @@ static float camToMaze[9];
 static bool  marbleVisible = false;
 static int   marbleX, marbleY; //center currently drawn on screen
 static float filtX, filtY;     //smoothed position
+
+static float grid_y = 8.0f/MAZE_HEIGHT; //Scaled grid sizes
+static float grid_x = 8.0f/MAZE_WIDTH;
 
 /*
 
@@ -362,12 +366,45 @@ void updateMarble(bool detected, int camX, int camY)
     marbleVisible = true;
 }
 
+void draw_end(void){
+    int row_int = 1;
+    int row_fin = 2;
+    int col_int = 2;
+    int col_fin = 3;
+
+    int x_int = MAZE_X + ((col_int* MAZE_WIDTH) / GRID_SIZE);
+    int width = x_int - (MAZE_X + ((col_fin * MAZE_WIDTH) / GRID_SIZE));
+
+    int y_int = MAZE_Y + ((row_int* MAZE_HEIGHT) / GRID_SIZE);
+    int length = y_int - (MAZE_Y + ((row_fin * MAZE_HEIGHT) / GRID_SIZE));
+
+    fillRect(x_int,y_int,width,length, ILI9488_RED);
+}
+
 void drawMaze(void){
     fillScreen(ILI9488_BLACK);
+    draw_end();
     drawWalls(MAZE_X, MAZE_Y, MAZE_WIDTH, MAZE_HEIGHT);
     marbleVisible = false; //fresh screen, nothing to erase yet
 }
 
+bool pixy_grid_convert(int pixyx, int pixyy, int *row, int *col){
+    float scaled_x;
+    float scaled_y;
+
+    if (mapPixyToScreen(pixyx,pixyy,&scaled_x,&scaled_y) != 1){
+        return false;
+    }
+
+    *row = 7 - (int)((scaled_y-MAZE_Y)) * grid_y;
+    *col = (int)((scaled_x-MAZE_X)) * grid_x;
+
+    if ((*row < 0 || *row >= GRID_SIZE) || (*col < 0 || *col >= GRID_SIZE)){ //prbly won't happen, but just in case
+        return false;
+    }
+    return true; 
+
+}
 // //manual maze drawing, with ball tracking:
 // void drawBall(int ball_xpos, int ball_ypos){
 //     drawMarble(ball_xpos, ball_ypos);
