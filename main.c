@@ -129,12 +129,27 @@ void init_buttons(void){
 }  
 
 bool button_pressed(uint8_t button){
-    if (button == 1){
-        return XMC_GPIO_GetInput(BUTTON_PORT, BUTTON1_PIN) == 0;
+    static bool previous[2] = {false, false};
+    static bool stable[2] = {false, false};
+    static uint32_t last_change[2] = {0, 0};
+
+    uint8_t i = button - 1;
+    uint8_t pin = (button == 1) ? BUTTON1_PIN : BUTTON2_PIN;
+
+    bool pressed = XMC_GPIO_GetInput(BUTTON_PORT, pin) == 0;
+
+    if (pressed != previous[i]){
+        previous[i] = pressed;
+        last_change[i] = system_ms;
     }
-    else{
-        return XMC_GPIO_GetInput(BUTTON_PORT, BUTTON2_PIN) == 0;
+
+    if (system_ms - last_change[i] >= BUTTON_DEBOUNCE){
+        if (pressed != stable[i]){
+            stable[i] = pressed;
+            return pressed;
+        }
     }
+    return false;
 }
 
 //Use the existing UI screen and draw selection indicators in the side margin.
