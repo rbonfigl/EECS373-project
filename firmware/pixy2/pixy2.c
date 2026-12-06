@@ -1,7 +1,6 @@
 #include "cybsp.h"
 #include "cy_utils.h"
-#include "xmc_i2c.h"
-#include "xmc_gpio.h"
+#include "xmc_spi.h"
 #include <stdint.h>
 #include <stdbool.h>
 
@@ -11,6 +10,11 @@
 #define LENGTH 0x02 //packet length
 #define SIG 0x08    // signature requested
 #define BLOCKS 0x01 // maximum blocks
+#define RSYNC1 0xAF //response sync (little endian)
+#define RSYNC2 0xC1
+#define RPACKET 0x21 //response type for blocks
+#define BLOCK_LENGTH 14 //payload bytes for 1 block
+#define SYNC_TRIES 1000 //max bytes to search for response sync
 #define Pixysel XMC_SPI_CH_SLAVE_SELECT_0 // chip select 0 is for the pixy
 #define TIMEOUT 500000
 #define CHANNEL XMC_SPI1_CH0
@@ -48,6 +52,9 @@ bool wait_rx(){
 
 
 bool blocks_request(){
+    //clear any leftover flags from the last transaction
+    XMC_SPI_CH_ClearStatusFlag(CHANNEL, XMC_SPI_CH_STATUS_FLAG_TRANSMIT_SHIFT_INDICATION |
+        XMC_SPI_CH_STATUS_FLAG_RECEIVE_INDICATION | XMC_SPI_CH_STATUS_FLAG_ALTERNATIVE_RECEIVE_INDICATION);
     XMC_SPI_CH_EnableSlaveSelect(CHANNEL, XMC_SPI_CH_SLAVE_SELECT_0);
     for (int i = 0;i<6;i++){
         XMC_SPI_CH_Transmit(CHANNEL, get_ball[i], XMC_SPI_CH_MODE_STANDARD);
@@ -63,31 +70,66 @@ bool blocks_request(){
 return true; //return true if successful, otherwise return false and deselect
 }
 
-bool blocks_recieve(){
-    while (pixy_receive != 0xAF){
+//clock in a single byte
+static bool read_byte(uint8_t* byte){
     XMC_SPI_CH_Receive(CHANNEL, XMC_SPI_CH_MODE_STANDARD);
     if (wait_rx() == false){
-            XMC_SPI_CH_DisableSlaveSelect(CHANNEL);
-            return false;} //just use previous data if failure
-    pixy_receive = XMC_SPI_CH_GetReceivedData(CHANNEL);}
-    
-    for (int i = 0;i<20;i++){
-        XMC_SPI_CH_Receive(CHANNEL, XMC_SPI_CH_MODE_STANDARD);
-        if (wait_rx() == false){
-            XMC_SPI_CH_DisableSlaveSelect(CHANNEL);
+        return false;}
+    pixy_receive = XMC_SPI_CH_GetReceivedData(CHANNEL);
+    *byte = pixy_receive;
+    return true;
+}
+
+//reads and validates one response, true only if it holds a good block
+static bool read_response(){
+    uint8_t prev = 0;
+    uint8_t byte = 0;
+    bool synced = false;
+
+    //search for the 2 byte sync, giving up after SYNC_TRIES
+    for (int i = 0;i<SYNC_TRIES && !synced;i++){
+        prev = byte;
+        if (read_byte(&byte) == false){
             return false;}
-            pixy_receive = XMC_SPI_CH_GetReceivedData(CHANNEL);
-            pixy_data[i] = pixy_receive;
-    }       
-    /*if ((i == 0 && pixy_receive != 0xAF) || (i == 1 && pixy_receive != 0xC1)){
-        XMC_SPI_CH_DisableSlaveSelect(XMC_SPI1_CH1);
-        return false;
-    }*/
+        synced = (prev == RSYNC1 && byte == RSYNC2);
+    }
+    if (!synced){
+        return false;}
+    pixy_data[0] = RSYNC1;
+    pixy_data[1] = RSYNC2;
+
+    //type, length
+    for (int i = 2;i<4;i++){
+        if (read_byte(&byte) == false){
+            return false;}
+        pixy_data[i] = byte;
+    }
+    //no ball in view (length 0) or pixy busy/error (other type)
+    if (pixy_data[2] != RPACKET || pixy_data[3] != BLOCK_LENGTH){
+        return false;}
+
+    //checksum (bytes 4-5) then the block (bytes 6-19)
+    uint16_t sum = 0;
+    for (int i = 4;i<20;i++){
+        if (read_byte(&byte) == false){
+            return false;}
+        pixy_data[i] = byte;
+        if (i >= 6){
+            sum += byte;}
+    }
+    return sum == (uint16_t)(((uint16_t)pixy_data[5]<<8) | pixy_data[4]);
+}
+
+bool blocks_recieve(){
+    bool good = read_response();
+    XMC_SPI_CH_DisableSlaveSelect(CHANNEL); //always deselect
+    if (!good){
+        return false;} //just use previous data if failure
+
     pixy_xprev = pixy_x; //update current and previous x and y values
     pixy_yprev = pixy_y;
     pixy_x = ((uint16_t)pixy_data[9]<<8) | pixy_data[8];
     pixy_y = ((uint16_t)pixy_data[11]<<8) | pixy_data[10];
-    XMC_SPI_CH_DisableSlaveSelect(CHANNEL);
     return true;
 }
 

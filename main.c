@@ -7,6 +7,7 @@
 #include "firmware/LCD/ui.h"
 #include "stepper.h"
 #include "pixy2.h"
+#include "auton.h"
 #include "lcd.h"
 #include "speaker.h"
 #include "xmc_ccu4.h"
@@ -26,16 +27,16 @@
 #define SCREEN_HEIGHT           480
 
 //Goal Constants
-#define GOAL_X                  0
-#define GOAL_Y                  0
-#define GOAL_TOLERANCE          0
+#define GOAL_ROW                6
+#define GOAL_COL                2
 
 //Update Intervals (ms)
 #define IMU_INTERVAL            10U
 #define STEPPER_INTERVAL        5U
-#define PIXY_INTERVAL           40U
+#define PIXY_INTERVAL           20U
 #define LCD_INTERVAL            100U
 #define BUTTON_DEBOUNCE         50U
+#define AUTON_INTERVAL          20U
 
 //IMU Constants
 #define FILTER_PREVIOUS         0.8f
@@ -75,6 +76,7 @@ uint32_t last_imu = 0;
 uint32_t last_step = 0;
 uint32_t last_pixy = 0;
 uint32_t last_lcd = 0;
+uint32_t last_auton = 0;
 uint32_t remaining_seconds = 60;
 
 //IMU Variables
@@ -128,12 +130,27 @@ void init_buttons(void){
 }  
 
 bool button_pressed(uint8_t button){
-    if (button == 1){
-        return XMC_GPIO_GetInput(BUTTON_PORT, BUTTON1_PIN) == 0;
+    static bool previous[2] = {false, false};
+    static bool stable[2] = {false, false};
+    static uint32_t last_change[2] = {0, 0};
+
+    uint8_t i = button - 1;
+    uint8_t pin = (button == 1) ? BUTTON1_PIN : BUTTON2_PIN;
+
+    bool pressed = XMC_GPIO_GetInput(BUTTON_PORT, pin) == 0;
+
+    if (pressed != previous[i]){
+        previous[i] = pressed;
+        last_change[i] = system_ms;
     }
-    else{
-        return XMC_GPIO_GetInput(BUTTON_PORT, BUTTON2_PIN) == 0;
+
+    if (system_ms - last_change[i] >= BUTTON_DEBOUNCE){
+        if (pressed != stable[i]){
+            stable[i] = pressed;
+            return pressed;
+        }
     }
+    return false;
 }
 
 //Use the existing UI screen and draw selection indicators in the side margin.
@@ -143,7 +160,7 @@ void display_mode_selection(void){
                  i == (int)selected_mode ? ILI9488_BLACK : ILI9488_WHITE);
     }
     fillRect(0, 440, SCREEN_WIDTH, SCREEN_HEIGHT - 440, ILI9488_WHITE);
-    if (selected_mode == MANUAL_MODE){
+    if ((selected_mode == MANUAL_MODE) || (selected_mode == AUTONOMOUS_MODE)){
         ILI9488_printText("B2: Start game", 76, 449, ILI9488_BLACK, ILI9488_WHITE, 2);
     }
     else{
@@ -236,11 +253,23 @@ void manual_control(void){
     }
 }
 
-/*
+//AUTONOMOUS MAZE-SOLVING
+void auton_control(void){
+    uint32_t current_systick = system_ms;
+    float auton_stepper_x;
+    float auton_stepper_y;
 
-IMPLEMENT AUTONOMOUS MAZE-SOLVING FUNCTION(S)
+    if (ball_detected && (current_systick - last_auton >= AUTON_INTERVAL) && stepper_angles(pixyx,pixyy,&auton_stepper_x,&auton_stepper_y)){
+    stepper_set_y(auton_stepper_y);
+    stepper_set_x(auton_stepper_x);
 
-*/
+    last_auton = current_systick;
+}
+if (current_systick - last_step >= STEPPER_INTERVAL){
+        stepper_move_y();
+        stepper_move_x();
+        last_step = current_systick;
+}}
 
 void check_win_lose(void){
     //Lose Condition
@@ -250,7 +279,12 @@ void check_win_lose(void){
     }
 
     //Win Condition
-    //CHECK IF MARBLE HAS REACHED HOLE
+    int row, col;
+    if (ball_detected && pixy_grid_convert(pixyx,pixyy,&row, &col)){
+        if ((row == GOAL_ROW) && col == GOAL_COL){
+            gameState = WIN;
+        }
+    }
 }
 
 void display_end_screen(void){
@@ -376,7 +410,7 @@ int main(void){
                     }
                     display_mode_selection();
                 }
-                else if (b2 && selected_mode == MANUAL_MODE){
+                else if ((b2 && selected_mode == MANUAL_MODE) || (b2 && selected_mode == AUTONOMOUS_MODE)){
                     start_game();
                 }
                 break;
@@ -390,11 +424,19 @@ int main(void){
                     if (selected_mode == MANUAL_MODE){
                         manual_control();
                     }
+                    if (selected_mode == AUTONOMOUS_MODE){
+                        auton_control();
+
+                    }
                     //Pixy2 Marble Tracking
-                    // if (system_ms - last_pixy >= PIXY_INTERVAL){
-                    //     ball_detected = get_blocks(&pixyx, &pixyy);
-                    //     last_pixy = system_ms;
-                    // } // Disabled while investigating Pixy2 status flag stall.
+                    if (system_ms - last_pixy >= PIXY_INTERVAL){
+                        ball_detected = get_blocks(&pixyx, &pixyy); //gets actual ball location
+                        last_pixy = system_ms;
+
+                        //maps to LCD, erases old marble and draws new one
+                        //if not detected, marble stays at last position
+                        updateMarble(ball_detected, (int)pixyx, (int)pixyy);
+                    }
                     
                     check_win_lose();
                 }
@@ -429,4 +471,3 @@ int main(void){
         }
     }
 }
-
