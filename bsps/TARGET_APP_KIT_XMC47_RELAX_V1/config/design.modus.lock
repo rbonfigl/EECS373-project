@@ -1,5 +1,5 @@
 HOSTNAME=RomansLaptop
-PID=23332
-PIPE=\\.\PIPE\4afa090a-99ce-4776-8b11-aa2f5d74c8de
-LIBRARIES=C:/Users/bonfi/.modustoolbox/global/device-db/release-v4.41.0/props.json;C:/Users/bonfi/EECS373_MarbleMaze/mtb_shared/mtb-xmclib-cat3/release-v4.7.0/props.json;
+PID=2260
+PIPE=\\.\PIPE\00893832-a1fc-4d4b-896d-2529a14f7648
+LIBRARIES=C:/Users/bonfi/EECS373_MarbleMaze/mtb_shared/mtb-xmclib-cat3/release-v4.7.0/props.json;C:/Users/bonfi/.modustoolbox/global/device-db/release-v4.41.0/props.json;
 USERNAME=bonfi

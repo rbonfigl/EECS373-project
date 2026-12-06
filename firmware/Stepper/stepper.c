@@ -10,9 +10,10 @@
 #define XDIR  1
 #define YSTEP 8
 #define YDIR 10
-#define MAX_ANGLE 45.0f //need to test
-#define STEPS_PER_ANGLE_ROLL 1.0f //need to test
-#define STEPS_PER_ANGLE_PITCH 1.0f //need to test
+#define MAX_ANGLE_X 65.0f //need to test
+#define MAX_ANGLE_Y 75.0f
+#define STEPS_PER_ANGLE_ROLL 1.5f //need to test
+#define STEPS_PER_ANGLE_PITCH 1.5f //need to test
 
 static int32_t current_x;
 static int32_t target_x;
@@ -34,14 +35,14 @@ void stepper_init(void){
 }
 
 void stepper_set_x(float angle){
-    if(angle > MAX_ANGLE){
-        angle = MAX_ANGLE;
+    if(angle > MAX_ANGLE_X){
+        angle = MAX_ANGLE_X;
     }
-    else if(angle < -MAX_ANGLE){
-        angle = -MAX_ANGLE;
+    else if(angle < -MAX_ANGLE_X){
+        angle = -MAX_ANGLE_X;
     }
 
-    target_x = angle * STEPS_PER_ANGLE_ROLL;
+    target_x = -angle * STEPS_PER_ANGLE_ROLL;
 }
 
 
@@ -69,14 +70,14 @@ void stepper_move_x(void){
 }
 
 void stepper_set_y(float angle){
-    if(angle > MAX_ANGLE){
-        angle = MAX_ANGLE;
+    if(angle > MAX_ANGLE_Y){
+        angle = MAX_ANGLE_Y;
     }
-    else if(angle < -MAX_ANGLE){
-        angle = -MAX_ANGLE;
+    else if(angle < -MAX_ANGLE_Y){
+        angle = -MAX_ANGLE_Y;
     }
 
-    target_y = angle * STEPS_PER_ANGLE_PITCH;
+    target_y = -angle * STEPS_PER_ANGLE_PITCH;
 }
 
 
@@ -103,3 +104,7 @@ void stepper_move_y(void){
     current_y += direction;
 }
 
+void stepper_level(void){
+    stepper_set_x(0.0f);
+    stepper_set_y(0.0f);
+}

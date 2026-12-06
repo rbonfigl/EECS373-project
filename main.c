@@ -42,6 +42,7 @@
 #define FILTER_CURRENT          0.2f
 #define IMU_DEADBAND            1.0f
 #define IMU_CHIP_ID 0x00
+#define LEVEL_INTERVAL 15U
 
 //Button Constants
 #define BUTTON_PORT             XMC_GPIO_PORT15
@@ -207,6 +208,15 @@ void manual_control(void){
             filtered_roll = (FILTER_PREVIOUS * filtered_roll) + (FILTER_CURRENT * roll);
             filtered_pitch = (FILTER_PREVIOUS * filtered_pitch) + (FILTER_CURRENT * pitch);
 
+            static uint32_t last_print = 0;
+
+           // if(current_systick - last_print >= 100U){
+               // printf("Roll: %.2f | Pitch: %.2f | Filtered Roll: %.2f | Filtered Pitch: %.2f\n",
+                  //  roll, pitch, filtered_roll, filtered_pitch);
+
+               // last_print = current_systick;
+         //   }
+
             if (fabsf(filtered_roll - last_roll) > IMU_DEADBAND){
                 last_roll = filtered_roll;
                 stepper_set_x(filtered_roll);
@@ -322,12 +332,11 @@ int main(void){
     //Initialize Buttons
     init_buttons();
 
-    //Initialize IMU
-    // if (!IMU_Init()){
-    //     printf("IMU initialization failed\n");
-    //     while (1){
-    //     }
-    // }
+    if (!IMU_Init()){
+        printf("IMU initialization failed\n");
+            while (1){
+        }
+    }
 
     //Initialize Stepper Motors
     stepper_init();
@@ -391,8 +400,7 @@ int main(void){
                 }
                 if (gameState == WIN || gameState == LOSE){
                     speaker_stop();
-                    stepper_set_x(0.0f);
-                    stepper_set_y(0.0f);
+                    stepper_level();  
                     display_end_screen();
                 }
                 break;
