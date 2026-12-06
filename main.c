@@ -383,7 +383,7 @@ int main(void){
                     }
                     //Pixy2 Marble Tracking
                     if (system_ms - last_pixy >= PIXY_INTERVAL){
-                        ball_detected = get_blocks(&pixyx, &pixyy);
+                        ball_detected = get_blocks(&pixyx, &pixyy); //gets actual ball location
                         last_pixy = system_ms;
 
                         //maps to LCD, erases old marble and draws new one

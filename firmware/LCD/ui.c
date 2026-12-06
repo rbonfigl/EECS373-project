@@ -259,7 +259,7 @@ static void drawWalls(int rx, int ry, int rw, int rh)
 void screen_init(){
     ILI9488_Init();
     setRotation(0);   //portrait, 320 x 480
-    calibrateMapping(); //build camera to screen transform once
+    calibrateMapping(); //build camera to screen transform 
     fillScreen(ILI9488_WHITE);
 }
 
