@@ -6,6 +6,14 @@
 #include <stdbool.h>
 #include "ui.h"
 
+//autonomous mode: intended to enable automatic marble traversal from dynamic start to static finish
+//uses grid approach, indexing the next movement to be made at each step of the maze 
+
+//current problem: not tracking maze incline so we don't know how to re-level the maze when making each decision 
+//so we could make a decision to tilt right, but the maze is already all the way left and that decision is going to be ineffective because stepping the motor right will simply level the maze 
+//ideally: re-level maze before each decision autonomously
+
+//tracking the movements to be made
 typedef enum {
     fwd,
     bck,
