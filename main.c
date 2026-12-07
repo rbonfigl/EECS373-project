@@ -27,8 +27,8 @@
 #define SCREEN_HEIGHT           480
 
 //Goal Constants
-#define GOAL_ROW                6
-#define GOAL_COL                2
+#define GOAL_ROW                2
+#define GOAL_COL                1
 
 //Update Intervals (ms)
 #define IMU_INTERVAL            10U
@@ -255,21 +255,30 @@ void manual_control(void){
 
 //AUTONOMOUS MAZE-SOLVING
 void auton_control(void){
+
     uint32_t current_systick = system_ms;
     float auton_stepper_x;
     float auton_stepper_y;
 
-    if (ball_detected && (current_systick - last_auton >= AUTON_INTERVAL) && stepper_angles(pixyx,pixyy,&auton_stepper_x,&auton_stepper_y)){
-    stepper_set_y(auton_stepper_y);
-    stepper_set_x(auton_stepper_x);
+    // Update motor targets every 20 ms
+    if(current_systick - last_auton >= AUTON_INTERVAL){
+        last_auton = current_systick;
+        if(ball_detected &&
+           stepper_angles(pixyx, pixyy,
+                          &auton_stepper_x,
+                          &auton_stepper_y)){
 
-    last_auton = current_systick;
-}
-if (current_systick - last_step >= STEPPER_INTERVAL){
+            stepper_set_y(auton_stepper_y);
+            stepper_set_x(auton_stepper_x);
+        }
+    }
+    // Move motors every 5 ms
+    if(current_systick - last_step >= STEPPER_INTERVAL){
         stepper_move_y();
         stepper_move_x();
         last_step = current_systick;
-}}
+    }
+}
 
 void check_win_lose(void){
     //Lose Condition

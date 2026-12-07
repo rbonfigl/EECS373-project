@@ -175,8 +175,8 @@ bool mapPixyToScreen(int camX, int camY, float *screenX, float *screenY)
     if (v < 0.0f) v = 0.0f;
     if (v > 1.0f) v = 1.0f;
 
-    *screenX = CENTER_MIN_X + u * (CENTER_MAX_X - CENTER_MIN_X);
-    *screenY = CENTER_MIN_Y + v * (CENTER_MAX_Y - CENTER_MIN_Y);
+    *screenX = CENTER_MIN_X + (1.0f - u) * (CENTER_MAX_X - CENTER_MIN_X);
+    *screenY = CENTER_MIN_Y + (1.0f - v) * (CENTER_MAX_Y - CENTER_MIN_Y);
     return true;
 }
 
@@ -367,18 +367,16 @@ void updateMarble(bool detected, int camX, int camY)
 }
 
 void draw_end(void){
-    int row_int = 1;
-    int row_fin = 2;
-    int col_int = 2;
-    int col_fin = 3;
+    int row = 5;
+    int col = 1;
 
-    int x_int = MAZE_X + ((col_int* MAZE_WIDTH) / GRID_SIZE);
-    int width = x_int - (MAZE_X + ((col_fin * MAZE_WIDTH) / GRID_SIZE));
+    int x = MAZE_X + (col * MAZE_WIDTH) / GRID_SIZE;
+    int y = MAZE_Y + (row * MAZE_HEIGHT) / GRID_SIZE;
 
-    int y_int = MAZE_Y + ((row_int* MAZE_HEIGHT) / GRID_SIZE);
-    int length = y_int - (MAZE_Y + ((row_fin * MAZE_HEIGHT) / GRID_SIZE));
+    int width = MAZE_WIDTH / GRID_SIZE;
+    int height = MAZE_HEIGHT / GRID_SIZE;
 
-    fillRect(x_int,y_int,width,length, ILI9488_RED);
+    fillRect(x, y, width, height, ILI9488_RED);
 }
 
 void drawMaze(void){
@@ -396,8 +394,8 @@ bool pixy_grid_convert(int pixyx, int pixyy, int *row, int *col){
         return false;
     }
 
-    *row = 7 - (int)((scaled_y-MAZE_Y)) * grid_y;
-    *col = (int)((scaled_x-MAZE_X)) * grid_x;
+    *row = 7 - (int)((scaled_y - MAZE_Y) * grid_y);
+    *col = (int)((scaled_x - MAZE_X) * grid_x);
 
     if ((*row < 0 || *row >= GRID_SIZE) || (*col < 0 || *col >= GRID_SIZE)){ //prbly won't happen, but just in case
         return false;
@@ -405,7 +403,3 @@ bool pixy_grid_convert(int pixyx, int pixyy, int *row, int *col){
     return true; 
 
 }
-// //manual maze drawing, with ball tracking:
-// void drawBall(int ball_xpos, int ball_ypos){
-//     drawMarble(ball_xpos, ball_ypos);
-// }

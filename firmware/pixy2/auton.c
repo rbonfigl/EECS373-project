@@ -16,7 +16,6 @@ typedef enum {
 
 int row;
 int col;
-
 static const directions array[8][8] = {
 {fwd,rgt,rgt,rgt,rgt,rgt,rgt,fwd},
 {rgt,fwd,bck,fwd,rgt,fwd,fwd,lft},
@@ -28,34 +27,42 @@ static const directions array[8][8] = {
 {rgt,rgt,rgt,rgt,rgt,rgt,rgt,bck}
 };
 
-bool stepper_angles(uint16_t pixyx,uint16_t pixyy, float *stepper_x, float *stepper_y){
-    if (!pixy_grid_convert(pixyx,pixyy, &row, &col)){
+bool stepper_angles(uint16_t pixyx, uint16_t pixyy,
+                    float *stepper_x, float *stepper_y){
+
+    if(!pixy_grid_convert(pixyx, pixyy, &row, &col)){
         return false;
     }
-    if (array[row][col] == fwd){
-        *stepper_x = 15.0f;
-        *stepper_y = 0.0f;
 
+    if(row < 0 || row >= 8 || col < 0 || col >= 8){
+        return false;
     }
-    else if (array[row][col] == bck){
-        *stepper_x = -15.0f;
-        *stepper_y = 0;
-        
+
+    directions dir = array[7 - col][row];
+
+    if(dir == fwd){
+        *stepper_x = 65.0f;
+        *stepper_y = 0.0f;
     }
-    else if (array[row][col] == rgt){
+    else if(dir == bck){
+        *stepper_x = -65.0f;
+        *stepper_y = 0.0f;
+    }
+    else if(dir == rgt){
         *stepper_x = 0.0f;
-        *stepper_y = -15.0f;
-        
+        *stepper_y = -75.0f;
     }
-    else if (array[row][col] == lft){
+    else if(dir == lft){
         *stepper_x = 0.0f;
-        *stepper_y = 15.0f;
-        
+        *stepper_y = 75.0f;
     }
-    else if (array[row][col] == end){
+    else if(dir == end){
         *stepper_x = 0.0f;
         *stepper_y = 0.0f;
-        
     }
+    else{
+        return false;
+    }
+
     return true;
 }
