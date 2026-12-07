@@ -11,6 +11,7 @@ enum {
     MAZE_X = 0, //starting point on x axis (starts at leftmost and grows right)
     MAZE_Y = 129, //starting point on y, starts at ceiling and grows down 
 
+    //lcd dimensions (pixels)
     MAZE_WIDTH = 320,
     MAZE_HEIGHT = 351,
 

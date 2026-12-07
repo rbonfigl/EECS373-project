@@ -20,6 +20,7 @@ static int32_t target_x;
 static int32_t current_y;
 static int32_t target_y;
 
+//current orientation of maze is assumed angle 0 for motor
 void stepper_init(void){
 
     current_x = 0;
