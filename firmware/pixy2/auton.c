@@ -16,6 +16,7 @@ typedef enum {
 
 int row;
 int col;
+//storing next step at each grid index
 static const directions array[8][8] = {
 {fwd,rgt,rgt,rgt,rgt,rgt,rgt,fwd},
 {rgt,fwd,bck,fwd,rgt,fwd,fwd,lft},
