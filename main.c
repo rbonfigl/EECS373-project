@@ -1,6 +1,7 @@
 #include "cybsp.h"
 #include <stdlib.h>
 #include "cy_utils.h"
+#include "xmc_common.h"
 #include "xmc_gpio.h"
 #include "xmc_spi.h"
 
@@ -414,23 +415,46 @@ void auton_control(void){
 
 void check_win_lose(void){
     //Lose Condition
-    if (system_ms - game_start >= GAME_DURATION_MS_MANUAL){
-        gameState = LOSE;
-        return;
-    }
+    if(selected_mode == MANUAL_MODE){
+        if (system_ms - game_start >= GAME_DURATION_MS_MANUAL){
+            gameState = LOSE;
+            return;
+        }
 
-    //Win Condition
-    int row, col;
-    if (ball_detected && pixy_grid_convert(pixyx,pixyy,&row, &col)){
-        if ((row == GOAL_ROW) && col == GOAL_COL){
-            gameState = WIN;
+        //Win Condition
+        int row, col;
+        if (ball_detected && pixy_grid_convert(pixyx,pixyy,&row, &col)){
+            if ((row == GOAL_ROW) && col == GOAL_COL){
+                gameState = WIN;
+            }
         }
     }
+    if(selected_mode == AUTONOMOUS_MODE){
+        if (system_ms - game_start >= GAME_DURATION_MS_AUTON){
+            gameState = LOSE;
+            return;
+        }
+
+        //Win Condition
+        int row, col;
+        if (ball_detected && pixy_grid_convert(pixyx,pixyy,&row, &col)){
+            if ((row == GOAL_ROW) && col == GOAL_COL){
+                gameState = WIN;
+            }
+        }
+    }
+    
 }
 
 void start_game(void){
     //Reset Timer
-    remaining_seconds = GAME_DURATION_MS_MANUAL / 1000U;
+    if(selected_mode == MANUAL_MODE){
+        remaining_seconds = GAME_DURATION_MS_MANUAL / 1000U;
+    }
+    else if(selected_mode == AUTONOMOUS_MODE){
+        remaining_seconds = GAME_DURATION_MS_AUTON / 1000U;
+    }
+    
 
     //Reset IMU Filter and Deadband
     filtered_roll = 0.0f;
@@ -449,10 +473,10 @@ void start_game(void){
     //Initialize Gameplay Screen
     drawMaze();
     display_timer();
-    if(MODE_SELECTION == AUTONOMOUS_MODE){
+    if(selected_mode == AUTONOMOUS_MODE){
         speaker_start_auton();
     }
-    else if(MODE_SELECTION == MANUAL_MODE){
+    else if(selected_mode == MANUAL_MODE){
         speaker_start();
     }
     
@@ -586,7 +610,12 @@ int main(void){
                     check_win_lose();
                 }
                 if (gameState == WIN || gameState == LOSE){
-                    speaker_stop();
+                    if(gameState == WIN){
+                        speaker_win();
+                    }
+                    else if(gameState == LOSE){
+                        speaker_lose();
+                    }
                     stepper_level();  
                     display_end_screen(gameState == WIN);
                 }

@@ -31,7 +31,7 @@ static const directions array[8][8] = {
 {fwd,rgt,bck,fwd,lft,bck,rgt,fwd},
 {rgt,fwd,lft,fwd,fwd,bck,lft,lft},
 {fwd,lft,bck,fwd,fwd,fwd,lft,lft},
-{fwd,rgt,lft,lft,lft,lft,bck,lft},
+{fwd,fwd,lft,lft,lft,lft,bck,lft},
 {fwd,lft,end,lft,lft,rgt,fwd,bck},
 {rgt,rgt,rgt,rgt,rgt,bck,rgt,bck}
 };

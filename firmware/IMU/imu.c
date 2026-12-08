@@ -11,7 +11,7 @@
 
 bool i2c_tx_ready(void)
 {
-    uint32_t timeout = 100000;
+    uint32_t timeout = 10000;
 
     while (XMC_USIC_CH_GetTransmitBufferStatus(I2C_CH) ==
            XMC_USIC_CH_TBUF_STATUS_BUSY)
@@ -33,7 +33,7 @@ bool i2c_tx_ready(void)
 
 bool check_ack(){   
     //wait until ack is recieved
-    for(int i = 0; i < 100000; i++){
+    for(int i = 0; i < 10000; i++){
         if((XMC_I2C_CH_GetStatusFlag(I2C_CH) & XMC_I2C_CH_STATUS_FLAG_ACK_RECEIVED) == 0U){
             continue;
         }
