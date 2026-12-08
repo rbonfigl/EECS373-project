@@ -3,6 +3,7 @@
 
 void speaker_start();
 void speaker_stop();
+void speaker_start_auton();
 void speaker_isr();
 
 #endif

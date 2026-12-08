@@ -9,11 +9,13 @@
 #define DAC_HIGH 2304 // 2048 + 256
 #define DAC_LOW 1792 //2048 - 256
 #define MELODY_SIZE 142
+#define AUTON_MELODY_SIZE 206
 
 static int32_t phase = 0;
 static volatile bool playing = false;
 static uint32_t note_index = 0;
 static uint32_t duration_count = 0;
+static int mode = -1; //0 for manual 1 for auton
 
 
 typedef struct {
@@ -89,10 +91,87 @@ static const Note melody[] = {
     {1568,250}, {2093,250}
 };
 
+//made array song, used chatgpt to help make it instead of manual input of all the numbers
+static const Note auton_melody[] = {
+
+    {220,500}, {330,250}, {440,250}, {330,500},
+    {262,500}, {330,500}, {392,500}, {440,1000},
+
+    {196,500}, {294,250}, {392,250}, {294,500},
+    {247,500}, {294,500}, {349,500}, {392,1000},
+
+    {175,500}, {262,250}, {349,250}, {440,500},
+    {349,500}, {330,500}, {294,500}, {330,1000},
+
+    {440,250}, {523,250}, {659,250}, {523,250},
+    {440,500}, {392,500},
+    {330,250}, {392,250}, {440,250}, {523,250},
+    {494,500}, {392,500},
+
+    {392,250}, {494,250}, {587,250}, {494,250},
+    {392,500}, {349,500},
+    {294,250}, {349,250}, {392,250}, {494,250},
+    {440,500}, {349,500},
+
+    {349,250}, {440,250}, {523,250}, {440,250},
+    {349,500}, {330,500},
+    {392,250}, {494,250}, {587,250}, {659,250},
+    {494,500}, {440,500},
+
+    {440,250}, {659,250}, {523,250}, {659,250},
+    {440,250}, {659,250}, {523,250}, {784,250},
+    {494,250}, {587,250}, {494,250}, {784,250},
+    {587,250}, {494,250}, {392,250}, {587,250},
+
+    {523,250}, {659,250}, {784,250}, {659,250},
+    {523,250}, {784,250}, {659,250}, {880,250},
+    {587,250}, {698,250}, {880,250}, {698,250},
+    {587,250}, {880,250}, {698,250}, {988,250},
+
+    {659,250}, {784,250}, {988,250}, {784,250},
+    {659,250}, {988,250}, {784,250}, {1047,250},
+    {880,250}, {659,250}, {784,250}, {988,250},
+    {784,250}, {659,250}, {494,250}, {659,250},
+
+    {880,125}, {659,125}, {523,125}, {659,125},
+    {880,125}, {659,125}, {523,125}, {659,125},
+    {784,125}, {587,125}, {494,125}, {587,125},
+    {784,125}, {587,125}, {494,125}, {587,125},
+    {698,250}, {880,250}, {1047,250}, {880,250},
+    {784,250}, {659,250}, {587,250}, {659,250},
+
+    {988,125}, {784,125}, {587,125}, {784,125},
+    {988,125}, {784,125}, {587,125}, {784,125},
+    {1047,125}, {880,125}, {659,125}, {880,125},
+    {1047,125}, {880,125}, {659,125}, {880,125},
+    {1175,250}, {1047,250}, {988,250}, {880,250},
+    {784,250}, {880,250}, {988,250}, {1047,250},
+
+    {1319,125}, {1047,125}, {880,125}, {1047,125},
+    {1319,125}, {1047,125}, {880,125}, {1047,125},
+    {1175,125}, {988,125}, {784,125}, {988,125},
+    {1175,125}, {988,125}, {784,125}, {988,125},
+    {1047,250}, {1175,250}, {1319,250}, {1568,250},
+    {1319,250}, {1175,250}, {988,250}, {880,250},
+
+    {880,500}, {1047,250}, {1319,250}, {1047,500},
+    {988,500}, {784,500}, {988,500}, {1175,1000},
+
+    {1047,500}, {1319,250}, {1568,250}, {1319,500},
+    {1175,500}, {988,500}, {1175,500}, {1319,1000},
+
+    {880,250}, {988,250}, {1047,250}, {1175,250},
+    {1319,500}, {1568,500},
+    {1319,250}, {1047,250}, {880,250}, {659,250},
+    {880,1000}
+};
+
 void speaker_start(){
+    playing = false;
     phase = 0;
     note_index = 0;
     duration_count = 0;
+    mode = 0;
     playing = true;
 }
 
@@ -103,37 +182,80 @@ void speaker_stop(void){
     XMC_DAC_CH_Write(XMC_DAC0, DAC_CHANNEL, 2048);
 }
 
+void speaker_start_auton(){
+    playing = false;
+    phase = 0;
+    note_index = 0;
+    duration_count = 0;
+    mode = 1;
+    playing = true;
+}
+
 void speaker_isr(){
 
     if(!playing) return;
 
-    int freq = melody[note_index].freq;
-    int duration = melody[note_index].duration_ms;
+    if(mode == 0){
 
-    phase += freq;
+        int freq = melody[note_index].freq;
+        int duration = melody[note_index].duration_ms;
 
-    if(phase >= TIMER_RATE){
-        phase-=TIMER_RATE;
-    }
-    
-    if(phase < TIMER_RATE / 2){
-        XMC_DAC_CH_Write(XMC_DAC0, DAC_CHANNEL, DAC_HIGH);
-    }
-    else{
-        XMC_DAC_CH_Write(XMC_DAC0, DAC_CHANNEL, DAC_LOW);
-    }
+        phase += freq;
 
-    duration_count++;
-
-    if(duration_count > duration * 8){ // times 8 because 8 interrupts per ms
-        if(note_index < MELODY_SIZE){
-            duration_count = 0;
-            note_index++;
-            phase = 0;
+        if(phase >= TIMER_RATE){
+            phase-=TIMER_RATE;
+        }
+        
+        if(phase < TIMER_RATE / 2){
+            XMC_DAC_CH_Write(XMC_DAC0, DAC_CHANNEL, DAC_HIGH);
         }
         else{
-            playing = false;
-            XMC_DAC_CH_Write(XMC_DAC0, DAC_CHANNEL, 2048);
+            XMC_DAC_CH_Write(XMC_DAC0, DAC_CHANNEL, DAC_LOW);
+        }
+
+        duration_count++;
+
+        if(duration_count > duration * 8){ // times 8 because 8 interrupts per ms
+            if(note_index < MELODY_SIZE){
+                duration_count = 0;
+                note_index++;
+                phase = 0;
+            }
+            else{
+                playing = false;
+                XMC_DAC_CH_Write(XMC_DAC0, DAC_CHANNEL, 2048);
+            }
+        }
+    }
+    else if(mode == 1){
+        int freq = auton_melody[note_index].freq;
+        int duration = auton_melody[note_index].duration_ms;
+
+        phase += freq;
+
+        if(phase >= TIMER_RATE){
+            phase-=TIMER_RATE;
+        }
+        
+        if(phase < TIMER_RATE / 2){
+            XMC_DAC_CH_Write(XMC_DAC0, DAC_CHANNEL, DAC_HIGH);
+        }
+        else{
+            XMC_DAC_CH_Write(XMC_DAC0, DAC_CHANNEL, DAC_LOW);
+        }
+
+        duration_count++;
+
+        if(duration_count > duration * 8){ // times 8 because 8 interrupts per ms
+            if(note_index < AUTON_MELODY_SIZE){
+                duration_count = 0;
+                note_index++;
+                phase = 0;
+            }
+            else{
+                playing = false;
+                XMC_DAC_CH_Write(XMC_DAC0, DAC_CHANNEL, 2048);
+            }
         }
     }
 }

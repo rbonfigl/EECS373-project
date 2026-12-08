@@ -441,7 +441,13 @@ void start_game(void){
     //Initialize Gameplay Screen
     drawMaze();
     display_timer();
-    speaker_start();
+    if(MODE_SELECTION == AUTONOMOUS_MODE){
+        speaker_start_auton();
+    }
+    else if(MODE_SELECTION == MANUAL_MODE){
+        speaker_start_manual();
+    }
+    
 
     //Reset Timing Variables
     game_start = system_ms;
