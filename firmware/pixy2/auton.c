@@ -27,13 +27,13 @@ int col;
 //storing next step at each grid index
 static const directions array[8][8] = {
 {fwd,rgt,rgt,rgt,rgt,rgt,rgt,fwd},
-{rgt,fwd,bck,fwd,rgt,fwd,fwd,lft},
+{rgt,fwd,bck,fwd,fwd,lft,fwd,lft},
 {fwd,rgt,bck,fwd,lft,bck,rgt,fwd},
 {rgt,fwd,lft,fwd,fwd,bck,lft,lft},
 {fwd,lft,bck,fwd,fwd,fwd,lft,lft},
-{fwd,fwd,lft,lft,fwd,lft,bck,lft},
-{fwd,lft,end,lft,lft,fwd,lft,fwd},
-{rgt,rgt,rgt,rgt,rgt,rgt,rgt,bck}
+{fwd,rgt,lft,lft,lft,lft,bck,lft},
+{fwd,lft,end,lft,lft,rgt,fwd,bck},
+{rgt,rgt,rgt,rgt,rgt,bck,rgt,bck}
 };
 
 bool stepper_angles(uint16_t pixyx, uint16_t pixyy,
@@ -51,11 +51,11 @@ bool stepper_angles(uint16_t pixyx, uint16_t pixyy,
 
 
     if(dir == fwd){
-        *stepper_x = 35.0f;
+        *stepper_x = -35.0f;
         *stepper_y = 0.0f;
     }
     else if(dir == bck){
-        *stepper_x = -35.0f;
+        *stepper_x = 35.0f;
         *stepper_y = 0.0f;
     }
     else if(dir == rgt){

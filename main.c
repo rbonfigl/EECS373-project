@@ -26,7 +26,8 @@ void display_level_screen(bool button_ready);
 void display_end_screen(bool won);
 
 //Game Constants
-#define GAME_DURATION_MS        30000U
+#define GAME_DURATION_MS_MANUAL 30000U
+#define GAME_DURATION_MS_AUTON  60000U
 #define SYSTICK_FREQ            1000U
 
 //Portrait LCD Dimensions
@@ -43,9 +44,9 @@ void display_end_screen(bool won);
 #define PIXY_INTERVAL           20U
 #define LCD_INTERVAL            100U
 #define BUTTON_DEBOUNCE         50U
-#define AUTON_INTERVAL          500U
-#define STUCK_INTERVAL          500U 
-#define RECOVERY_INTERVAL       500U
+#define AUTON_INTERVAL          70U
+#define STUCK_INTERVAL          1500U 
+#define RECOVERY_INTERVAL       1000U
 
 //IMU Constants
 #define FILTER_PREVIOUS         0.8f
@@ -237,15 +238,23 @@ void display_timer(void){
     ILI9488_printText(timer_text, 100, 48, ILI9488_WHITE, ILI9488_BLACK, 4);
 }
 
-void update_timer(void){
+void update_timer(enum gameMode mode){
+    int game_duration;
+    if (mode == AUTONOMOUS_MODE){
+        game_duration = GAME_DURATION_MS_AUTON;
+    }
+    else if (mode == MANUAL_MODE){
+        game_duration = GAME_DURATION_MS_MANUAL;
+    }
+    
     uint32_t elapsed = system_ms - game_start;
     uint32_t seconds;
 
-    if (elapsed >= GAME_DURATION_MS){
+    if (elapsed >= game_duration){
         seconds = 0;
     }
     else{
-        seconds = (GAME_DURATION_MS - elapsed + 999U) / 1000U;
+        seconds = (game_duration - elapsed + 999U) / 1000U;
     }
 
     if (seconds != remaining_seconds){
@@ -311,17 +320,16 @@ void manual_control(void){
 
 void recovery_control(void){
 
-    float recovery_angle_x = 35;
-    float recovery_angle_y = 45;
+    float recovery_angle = 35.0f;
 
     if (auton_last_target_x != 0.0f){
 
-        stepper_set_x(0.0f);
-        stepper_set_y(recovery_angle_y * recovery_direction);
+        stepper_set_x(auton_last_target_x);
+        stepper_set_y(recovery_angle * recovery_direction);
     }
     else{
-        stepper_set_x(recovery_angle_x * recovery_direction);
-        stepper_set_y(0.0f);
+        stepper_set_x(recovery_angle * recovery_direction);
+        stepper_set_y(auton_last_target_y);
     }
 
     recovery_start_t = system_ms;
@@ -406,7 +414,7 @@ void auton_control(void){
 
 void check_win_lose(void){
     //Lose Condition
-    if (system_ms - game_start >= GAME_DURATION_MS){
+    if (system_ms - game_start >= GAME_DURATION_MS_MANUAL){
         gameState = LOSE;
         return;
     }
@@ -422,7 +430,7 @@ void check_win_lose(void){
 
 void start_game(void){
     //Reset Timer
-    remaining_seconds = GAME_DURATION_MS / 1000U;
+    remaining_seconds = GAME_DURATION_MS_MANUAL / 1000U;
 
     //Reset IMU Filter and Deadband
     filtered_roll = 0.0f;
@@ -553,8 +561,8 @@ int main(void){
                 break;
 
             case PLAYING:
-
-                update_timer();
+                
+                update_timer(selected_mode);
                 check_win_lose();
 
                 if (gameState == PLAYING){
