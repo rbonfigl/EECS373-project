@@ -283,12 +283,12 @@ void manual_control(void){
 
             static uint32_t last_print = 0;
 
-           // if(current_systick - last_print >= 100U){
-               // printf("Roll: %.2f | Pitch: %.2f | Filtered Roll: %.2f | Filtered Pitch: %.2f\n",
-                  //  roll, pitch, filtered_roll, filtered_pitch);
+           if(current_systick - last_print >= 100U){
+               printf("Roll: %.2f | Pitch: %.2f | Filtered Roll: %.2f | Filtered Pitch: %.2f\n",
+                roll, pitch, filtered_roll, filtered_pitch);
 
-               // last_print = current_systick;
-         //   }
+               last_print = current_systick;
+           }
 
             if (fabsf(filtered_roll - last_roll) > IMU_DEADBAND){
                 last_roll = filtered_roll;
@@ -445,7 +445,7 @@ void start_game(void){
         speaker_start_auton();
     }
     else if(MODE_SELECTION == MANUAL_MODE){
-        speaker_start_manual();
+        speaker_start();
     }
     
 

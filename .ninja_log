@@ -166,3 +166,11 @@
 5839	7962	8184637989771351	build/APP_KIT_XMC47_RELAX_V1/Debug/mtb-example-xmc-empty-app.elf	3c4d5468c63377da
 16	1469	8184644269075666	C:/Users/bonfi/EECS373_MarbleMaze/MarbleMaze/build/Debug/local/firmware/Speaker/speaker.o	8b8d6e6a0dcbe10
 1470	2005	8184644283607236	build/APP_KIT_XMC47_RELAX_V1/Debug/mtb-example-xmc-empty-app.elf	3c4d5468c63377da
+26	238	8184651504301093	C:/Users/bonfi/EECS373_MarbleMaze/MarbleMaze/build/Debug/local/firmware/Speaker/speaker.o	8b8d6e6a0dcbe10
+13	292	8184651504181089	C:/Users/bonfi/EECS373_MarbleMaze/MarbleMaze/build/Debug/local/firmware/IMU/imu.o	b5bd67b58b78dbd3
+11	338	8184652697501336	C:/Users/bonfi/EECS373_MarbleMaze/MarbleMaze/build/Debug/local/main.o	a155e5f9755b1b6d
+339	523	8184652700783272	build/APP_KIT_XMC47_RELAX_V1/Debug/mtb-example-xmc-empty-app.elf	3c4d5468c63377da
+10	237	8184657043668756	C:/Users/bonfi/EECS373_MarbleMaze/MarbleMaze/build/Debug/local/firmware/IMU/imu.o	b5bd67b58b78dbd3
+237	451	8184657045934142	build/APP_KIT_XMC47_RELAX_V1/Debug/mtb-example-xmc-empty-app.elf	3c4d5468c63377da
+13	342	8184660497525395	C:/Users/bonfi/EECS373_MarbleMaze/MarbleMaze/build/Debug/local/main.o	a155e5f9755b1b6d
+342	543	8184660500813751	build/APP_KIT_XMC47_RELAX_V1/Debug/mtb-example-xmc-empty-app.elf	3c4d5468c63377da

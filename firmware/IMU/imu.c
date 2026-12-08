@@ -16,14 +16,22 @@ bool i2c_tx_ready(void)
     while (XMC_USIC_CH_GetTransmitBufferStatus(I2C_CH) ==
            XMC_USIC_CH_TBUF_STATUS_BUSY)
     {
-        if (--timeout == 0)
+        if (--timeout == 0){
+            XMC_USIC_CH_SetTransmitBufferStatus(
+                I2C_CH,
+                XMC_USIC_CH_TBUF_STATUS_SET_IDLE
+            );
+
+            XMC_I2C_CH_ClearStatusFlag(I2C_CH, 0xFFFFFFFFU);
+
             return false;
+        }
     }
 
     return true;
 }
 
-bool check_ack(){
+bool check_ack(){   
     //wait until ack is recieved
     for(int i = 0; i < 100000; i++){
         if((XMC_I2C_CH_GetStatusFlag(I2C_CH) & XMC_I2C_CH_STATUS_FLAG_ACK_RECEIVED) == 0U){
@@ -157,7 +165,9 @@ bool read_reg(uint8_t reg, uint8_t* data, uint8_t amount){
             XMC_I2C_CH_MasterReceiveAck(I2C_CH);
         }
         if (!check_receive()){
-            XMC_I2C_CH_MasterStop(I2C_CH);
+            if (i2c_tx_ready()){
+                XMC_I2C_CH_MasterStop(I2C_CH);
+            }
             return false;
         }
         data[i] = XMC_I2C_CH_GetReceivedData(I2C_CH);
