@@ -18,6 +18,12 @@
 #include <stdbool.h>
 #include <math.h>
 
+//New interfaces (declared here so the existing headers can remain unchanged).
+void stepper_save_level(void);
+void stepper_level(void);
+void display_level_screen(bool button_ready);
+void display_end_screen(bool won);
+
 //Game Constants
 #define GAME_DURATION_MS        30000U
 #define SYSTICK_FREQ            1000U
@@ -46,9 +52,28 @@
 #define LEVEL_INTERVAL 15U
 
 //Button Constants
-#define BUTTON_PORT             XMC_GPIO_PORT15
-#define BUTTON1_PIN             13U
-#define BUTTON2_PIN             12U
+//Temporary: retain the existing onboard B1/B2 wiring until external pins are supplied.
+#define BUTTON1_PORT            XMC_GPIO_PORT15
+#define BUTTON1_PIN             6U
+#define BUTTON1_INPUT_MODE      XMC_GPIO_MODE_INPUT_PULL_UP
+#define BUTTON1_PRESSED_LEVEL   0U
+
+#define BUTTON2_PORT            XMC_GPIO_PORT14
+#define BUTTON2_PIN             15U
+#define BUTTON2_INPUT_MODE      XMC_GPIO_MODE_INPUT_PULL_UP
+#define BUTTON2_PRESSED_LEVEL   0U
+
+#define BUTTON3_PORT            XMC_GPIO_PORT15
+#define BUTTON3_PIN             5U
+#define BUTTON3_INPUT_MODE      XMC_GPIO_MODE_INPUT_PULL_UP
+#define BUTTON3_PRESSED_LEVEL   0U
+
+#if defined(BUTTON3_PORT) && defined(BUTTON3_PIN) && \
+    defined(BUTTON3_INPUT_MODE) && defined(BUTTON3_PRESSED_LEVEL)
+#define BUTTON3_CONFIGURED      1
+#else
+#define BUTTON3_CONFIGURED      0
+#endif
 
 //gameState Set
 enum gameState{
@@ -56,13 +81,13 @@ enum gameState{
     PLAYING,
     WIN,
     LOSE,
-    MODE_SELECTION
+    MODE_SELECTION,
+    LEVEL_SCREEN
 };
 
 enum gameMode{
     MANUAL_MODE,
-    AUTONOMOUS_MODE,
-    MAZE_SETUP_MODE
+    AUTONOMOUS_MODE
 };
 
 //Game Variables
@@ -122,22 +147,44 @@ void CCU40_1_IRQHandler(void){
 }
 
 void init_buttons(void){
-    XMC_GPIO_SetMode(BUTTON_PORT, BUTTON1_PIN, XMC_GPIO_MODE_INPUT_TRISTATE);
-    XMC_GPIO_SetMode(BUTTON_PORT, BUTTON2_PIN, XMC_GPIO_MODE_INPUT_TRISTATE);
+    XMC_GPIO_SetMode(BUTTON1_PORT, BUTTON1_PIN, BUTTON1_INPUT_MODE);
+    XMC_GPIO_SetMode(BUTTON2_PORT, BUTTON2_PIN, BUTTON2_INPUT_MODE);
 
-    XMC_GPIO_EnableDigitalInput(BUTTON_PORT, BUTTON1_PIN);
-    XMC_GPIO_EnableDigitalInput(BUTTON_PORT, BUTTON2_PIN);
-}  
+    XMC_GPIO_EnableDigitalInput(BUTTON1_PORT, BUTTON1_PIN);
+    XMC_GPIO_EnableDigitalInput(BUTTON2_PORT, BUTTON2_PIN);
+
+#if BUTTON3_CONFIGURED
+    XMC_GPIO_SetMode(BUTTON3_PORT, BUTTON3_PIN, BUTTON3_INPUT_MODE);
+    XMC_GPIO_EnableDigitalInput(BUTTON3_PORT, BUTTON3_PIN);
+#endif
+}
 
 bool button_pressed(uint8_t button){
-    static bool previous[2] = {false, false};
-    static bool stable[2] = {false, false};
-    static uint32_t last_change[2] = {0, 0};
+    static bool previous[3] = {false, false, false};
+    static bool stable[3] = {false, false, false};
+    static uint32_t last_change[3] = {0, 0, 0};
+
+    bool pressed;
+
+    switch (button){
+        case 1:
+            pressed = XMC_GPIO_GetInput(BUTTON1_PORT, BUTTON1_PIN) == BUTTON1_PRESSED_LEVEL;
+            break;
+        case 2:
+            pressed = XMC_GPIO_GetInput(BUTTON2_PORT, BUTTON2_PIN) == BUTTON2_PRESSED_LEVEL;
+            break;
+        case 3:
+#if BUTTON3_CONFIGURED
+            pressed = XMC_GPIO_GetInput(BUTTON3_PORT, BUTTON3_PIN) == BUTTON3_PRESSED_LEVEL;
+            break;
+#else
+            return false;
+#endif
+        default:
+            return false;
+    }
 
     uint8_t i = button - 1;
-    uint8_t pin = (button == 1) ? BUTTON1_PIN : BUTTON2_PIN;
-
-    bool pressed = XMC_GPIO_GetInput(BUTTON_PORT, pin) == 0;
 
     if (pressed != previous[i]){
         previous[i] = pressed;
@@ -155,16 +202,9 @@ bool button_pressed(uint8_t button){
 
 //Use the existing UI screen and draw selection indicators in the side margin.
 void display_mode_selection(void){
-    for (int i = 0; i < 3; i++){
+    for (int i = 0; i < 2; i++){
         fillRect(4, 185 + 100 * i, 12, 20,
                  i == (int)selected_mode ? ILI9488_BLACK : ILI9488_WHITE);
-    }
-    fillRect(0, 440, SCREEN_WIDTH, SCREEN_HEIGHT - 440, ILI9488_WHITE);
-    if ((selected_mode == MANUAL_MODE) || (selected_mode == AUTONOMOUS_MODE)){
-        ILI9488_printText("B2: Start game", 76, 449, ILI9488_BLACK, ILI9488_WHITE, 2);
-    }
-    else{
-        ILI9488_printText("Not available yet", 58, 449, ILI9488_BLACK, ILI9488_WHITE, 2);
     }
 }
 
@@ -296,25 +336,6 @@ void check_win_lose(void){
     }
 }
 
-void display_end_screen(void){
-    fillScreen(ILI9488_WHITE);
-
-    if (gameState == WIN){
-        ILI9488_printText("YOU WIN!", 40, 75, ILI9488_DARKGREEN, ILI9488_WHITE, 5);
-    }
-    else{
-        ILI9488_printText("YOU LOSE...", 28, 75, ILI9488_RED, ILI9488_WHITE, 4);
-    }
-
-    fillRect(20, 190, 280, 70, ILI9488_DARKGREEN);
-    ILI9488_printText("Try Again", 52, 209, ILI9488_WHITE, ILI9488_DARKGREEN, 4);
-    ILI9488_printText("B1", 148, 270, ILI9488_BLACK, ILI9488_WHITE, 2);
-
-    fillRect(20, 320, 280, 70, ILI9488_NAVY);
-    ILI9488_printText("Main Menu", 52, 339, ILI9488_WHITE, ILI9488_NAVY, 4);
-    ILI9488_printText("B2", 148, 400, ILI9488_BLACK, ILI9488_WHITE, 2);
-}
-
 void start_game(void){
     //Reset Timer
     remaining_seconds = GAME_DURATION_MS / 1000U;
@@ -326,8 +347,7 @@ void start_game(void){
     last_pitch = 0.0f;
 
     //Reset Motor Targets
-    stepper_set_x(0.0f);
-    stepper_set_y(0.0f);
+    stepper_level();
 
     //Reset Ball Detection
     ball_detected = false;
@@ -345,6 +365,7 @@ void start_game(void){
     last_step = game_start;
     last_pixy = game_start;
     last_lcd = game_start;
+    last_auton = game_start;
 
     gameState = PLAYING;
 }
@@ -393,6 +414,7 @@ int main(void){
         
         bool b1 = button_pressed(1);
         bool b2 = button_pressed(2);
+        bool b3 = button_pressed(3);
 
         switch (gameState){
 
@@ -411,22 +433,28 @@ int main(void){
                     if (selected_mode == MANUAL_MODE){
                         selected_mode = AUTONOMOUS_MODE;
                     }
-                    else if (selected_mode == AUTONOMOUS_MODE){
-                        selected_mode = MAZE_SETUP_MODE;
-                    }
                     else{
                         selected_mode = MANUAL_MODE;
                     }
                     display_mode_selection();
                 }
-                else if ((b2 && selected_mode == MANUAL_MODE) || (b2 && selected_mode == AUTONOMOUS_MODE)){
+                else if (b2){
+                    gameState = LEVEL_SCREEN;
+                    display_level_screen(BUTTON3_CONFIGURED != 0);
+                }
+                break;
+
+            case LEVEL_SCREEN:
+                //No step pulses while the user physically levels the maze.
+                if (b3){
+                    stepper_save_level();
                     start_game();
                 }
                 break;
 
             case PLAYING:
 
-                update_timer(); // Updates remaining_seconds only while LCD refresh is disabled.
+                update_timer();
                 check_win_lose();
 
                 if (gameState == PLAYING){
@@ -452,17 +480,14 @@ int main(void){
                 if (gameState == WIN || gameState == LOSE){
                     speaker_stop();
                     stepper_level();  
-                    display_end_screen();
+                    display_end_screen(gameState == WIN);
                 }
                 break;
 
             case WIN:
             case LOSE:
 
-                if (b1){
-                    start_game();
-                }
-                else if (b2){
+                if (b2){
                     gameState = MAIN_MENU;
                     drawTitle();
                     ILI9488_printText("B2: Play", 112, 396, ILI9488_BLACK, ILI9488_WHITE, 2);
@@ -470,8 +495,8 @@ int main(void){
                 break;
         }
 
-        //Level motors
-        if (gameState != PLAYING){
+        //Return to the saved level outside gameplay, except during hand leveling.
+        if (gameState != PLAYING && gameState != LEVEL_SCREEN){
             if (system_ms - last_step >= STEPPER_INTERVAL){
                 stepper_move_y();
                 stepper_move_x();

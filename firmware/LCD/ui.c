@@ -277,8 +277,7 @@ void drawTitle(){ //draw marble maze menu screen
     ILI9488_printText("Play", 112, 319, ILI9488_WHITE, ILI9488_DARKGREEN, 4);
 }
 
-void modeSelection(){ //mode selection screen, user picks between manual or automatic 
-    //3 modes: manual / autonomous / maze setup (where the user places the ball and the finish line sticker for an end location)
+void modeSelection(){ //mode selection screen, user picks between manual or autonomous
     fillScreen(ILI9488_WHITE);  // clear the previous screen
 
     fillRect(10, 30, 300, 100, ILI9488_BLACK);        
@@ -291,8 +290,7 @@ void modeSelection(){ //mode selection screen, user picks between manual or auto
     fillRect(20, 260, 280, 70, ILI9488_NAVY);       //Autonomous (middle)
     ILI9488_printText("Autonomous", 40, 279, ILI9488_WHITE, ILI9488_NAVY, 4);
 
-    fillRect(20, 360, 280, 70, ILI9488_MAROON);     //Maze Setup (bottom)
-    ILI9488_printText("Maze Setup", 40, 379, ILI9488_WHITE, ILI9488_MAROON, 4);
+    ILI9488_printText("B2: Next", 112, 449, ILI9488_BLACK, ILI9488_WHITE, 2);
 
 }
 
@@ -403,4 +401,41 @@ bool pixy_grid_convert(int pixyx, int pixyy, int *row, int *col){
     }
     return true; 
 
+}
+
+//Leveling screen: the user manually positions the maze before each game.
+void display_level_screen(bool button_ready){
+    fillScreen(ILI9488_WHITE);
+
+    fillRect(10, 30, 300, 80, ILI9488_BLACK);
+    ILI9488_printText("Level Maze", 40, 54, ILI9488_WHITE, ILI9488_BLACK, 4);
+
+    ILI9488_printText("Please hold IMU level.", 28, 155, ILI9488_BLACK, ILI9488_WHITE, 2);
+    ILI9488_printText("Relevel maze by hand", 40, 195, ILI9488_BLACK, ILI9488_WHITE, 2);
+    ILI9488_printText("if necessary.", 82, 219, ILI9488_BLACK, ILI9488_WHITE, 2);
+    ILI9488_printText("Confirm when level.", 46, 255, ILI9488_BLACK, ILI9488_WHITE, 2);
+
+    fillRect(20, 300, 280, 70, ILI9488_DARKGREEN);
+    ILI9488_printText("Level & Start", 43, 323, ILI9488_WHITE, ILI9488_DARKGREEN, 3);
+    ILI9488_printText("B3", 148, 385, ILI9488_BLACK, ILI9488_WHITE, 2);
+
+    if (!button_ready){
+        ILI9488_printText("B3 not configured", 58, 430, ILI9488_RED, ILI9488_WHITE, 2);
+    }
+}
+
+//Both end screens return to the title screen; every game requires leveling.
+void display_end_screen(bool won){
+    fillScreen(ILI9488_WHITE);
+
+    if (won){
+        ILI9488_printText("YOU WIN!", 40, 75, ILI9488_DARKGREEN, ILI9488_WHITE, 5);
+    }
+    else{
+        ILI9488_printText("YOU LOSE...", 28, 75, ILI9488_RED, ILI9488_WHITE, 4);
+    }
+
+    fillRect(20, 320, 280, 70, ILI9488_NAVY);
+    ILI9488_printText("Main Menu", 52, 339, ILI9488_WHITE, ILI9488_NAVY, 4);
+    ILI9488_printText("B2", 148, 400, ILI9488_BLACK, ILI9488_WHITE, 2);
 }

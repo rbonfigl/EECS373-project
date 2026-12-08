@@ -105,6 +105,15 @@ void stepper_move_y(void){
     current_y += direction;
 }
 
+//The motors can be moved by hand without generating any tracked steps.
+//Once physically level, establish that position as the new software origin.
+void stepper_save_level(void){
+    current_x = 0;
+    target_x = 0;
+    current_y = 0;
+    target_y = 0;
+}
+
 void stepper_level(void){
     stepper_set_x(0.0f);
     stepper_set_y(0.0f);
