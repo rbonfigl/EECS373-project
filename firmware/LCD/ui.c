@@ -386,6 +386,7 @@ void drawMaze(void){
 }
 
 bool pixy_grid_convert(int pixyx, int pixyy, int *row, int *col){
+    static float MoE = 0.05f;
     float scaled_x;
     float scaled_y;
 
@@ -393,8 +394,25 @@ bool pixy_grid_convert(int pixyx, int pixyy, int *row, int *col){
         return false;
     }
 
-    *row = 7 - (int)((scaled_y - MAZE_Y) * grid_y);
-    *col = (int)((scaled_x - MAZE_X) * grid_x);
+    //coordinates of ball in terms of the grid
+    float y_coord = ((scaled_y - MAZE_Y) * grid_y);
+    float x_coord = ((scaled_x - MAZE_X) * grid_x);
+
+    if ((x_coord < 0.0f || x_coord >= GRID_SIZE) || (y_coord < 0.0f || y_coord >= GRID_SIZE)){
+        return false;
+    }
+
+    //where ball is relative to the grid 
+    float grid_loc_x = x_coord - (int)x_coord;
+    float grid_loc_y = y_coord - (int)y_coord;
+
+     if ((grid_loc_x < MoE) || (grid_loc_x > (1.0f - MoE)) || (grid_loc_y < MoE) || (grid_loc_y > (1.0f - MoE))){
+        return false;
+    }
+
+    *row = 7 - (int)y_coord;
+    *col = (int)x_coord;
+
 
     if ((*row < 0 || *row >= GRID_SIZE) || (*col < 0 || *col >= GRID_SIZE)){ //prbly won't happen, but just in case
         return false;

@@ -49,21 +49,22 @@ bool stepper_angles(uint16_t pixyx, uint16_t pixyy,
 
     directions dir = array[7 - col][row];
 
+
     if(dir == fwd){
-        *stepper_x = 65.0f;
+        *stepper_x = 35.0f;
         *stepper_y = 0.0f;
     }
     else if(dir == bck){
-        *stepper_x = -65.0f;
+        *stepper_x = -35.0f;
         *stepper_y = 0.0f;
     }
     else if(dir == rgt){
         *stepper_x = 0.0f;
-        *stepper_y = -75.0f;
+        *stepper_y = -45.0f;
     }
     else if(dir == lft){
         *stepper_x = 0.0f;
-        *stepper_y = 75.0f;
+        *stepper_y = 45.0f;
     }
     else if(dir == end){
         *stepper_x = 0.0f;

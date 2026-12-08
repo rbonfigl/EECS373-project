@@ -1,4 +1,5 @@
 #include "cybsp.h"
+#include <stdlib.h>
 #include "cy_utils.h"
 #include "xmc_gpio.h"
 #include "xmc_spi.h"
@@ -42,7 +43,9 @@ void display_end_screen(bool won);
 #define PIXY_INTERVAL           20U
 #define LCD_INTERVAL            100U
 #define BUTTON_DEBOUNCE         50U
-#define AUTON_INTERVAL          20U
+#define AUTON_INTERVAL          500U
+#define STUCK_INTERVAL          500U 
+#define RECOVERY_INTERVAL       500U
 
 //IMU Constants
 #define FILTER_PREVIOUS         0.8f
@@ -116,6 +119,19 @@ float last_pitch = 0.0f;
 uint16_t pixyx = 0;
 uint16_t pixyy = 0;
 bool ball_detected = false;
+
+uint16_t auton_last_x; //last known x and y for auton mode
+uint16_t auton_last_y;
+
+uint32_t last_ball_movement_t; //time of last movement
+uint32_t recovery_start_t;     //time recovery started
+
+bool recovering = false;
+bool tracking_correct = false;
+
+float auton_last_target_x = 0.0f;
+float auton_last_target_y = 0.0f;
+int recovery_direction = 1;
 
 //UART Debugging
 int _write(int file, char *ptr, int len){
@@ -293,6 +309,57 @@ void manual_control(void){
     }
 }
 
+void recovery_control(void){
+
+    float recovery_angle_x = 35;
+    float recovery_angle_y = 45;
+
+    if (auton_last_target_x != 0.0f){
+
+        stepper_set_x(0.0f);
+        stepper_set_y(recovery_angle_y * recovery_direction);
+    }
+    else{
+        stepper_set_x(recovery_angle_x * recovery_direction);
+        stepper_set_y(0.0f);
+    }
+
+    recovery_start_t = system_ms;
+    recovering = true;
+
+    recovery_direction = -recovery_direction;
+}
+
+bool ball_stuck(void){
+
+    int stuck_margin = 10;
+
+    if (!ball_detected){
+        tracking_correct = false;
+        return false;
+    }
+
+    if (!tracking_correct){
+        auton_last_x = pixyx;
+        auton_last_y = pixyy;
+        last_ball_movement_t = system_ms;
+
+        tracking_correct = true;
+        return false;
+    }
+    // check if the ball has moved
+    if ((abs((int)pixyx - (int)auton_last_x) > stuck_margin) || (abs((int)pixyy - (int)auton_last_y) > stuck_margin)){
+
+        auton_last_x = pixyx;
+        auton_last_y = pixyy;
+        last_ball_movement_t = system_ms;
+        return false;
+    }
+
+    // return if ball is stuck
+    return (system_ms - last_ball_movement_t >= STUCK_INTERVAL);
+}
+
 //AUTONOMOUS MAZE-SOLVING
 void auton_control(void){
 
@@ -300,18 +367,35 @@ void auton_control(void){
     float auton_stepper_x;
     float auton_stepper_y;
 
-    // Update motor targets every 20 ms
+    bool stuck = ball_stuck();
+
+    // recovery mode check
+    if (recovering){
+        if (current_systick - recovery_start_t >= RECOVERY_INTERVAL){
+            recovering = false;
+            last_ball_movement_t = current_systick;
+            last_auton = current_systick - AUTON_INTERVAL;
+        }}
+
+        else if (stuck){
+        recovery_control();
+        }
+
+    else {
+    // Update motor targets 
     if(current_systick - last_auton >= AUTON_INTERVAL){
         last_auton = current_systick;
         if(ball_detected &&
            stepper_angles(pixyx, pixyy,
                           &auton_stepper_x,
                           &auton_stepper_y)){
-
             stepper_set_y(auton_stepper_y);
             stepper_set_x(auton_stepper_x);
+
+            auton_last_target_x = auton_stepper_x;
+            auton_last_target_y = auton_stepper_y;
         }
-    }
+    }}
     // Move motors every 5 ms
     if(current_systick - last_step >= STEPPER_INTERVAL){
         stepper_move_y();
@@ -365,7 +449,17 @@ void start_game(void){
     last_step = game_start;
     last_pixy = game_start;
     last_lcd = game_start;
+    last_ball_movement_t = game_start;
+    recovery_start_t = game_start;
     last_auton = game_start;
+
+    //reset recovery state variables
+    bool recovering = false;
+    bool tracking_correct = false;
+
+    float auton_last_target_x = 0.0f;
+    float auton_last_target_y = 0.0f;
+    int recovery_direction = 1;
 
     gameState = PLAYING;
 }
