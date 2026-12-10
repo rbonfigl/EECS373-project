@@ -43,4 +43,4 @@ Developed using ModusToolbox and the XMC4700 Relax Kit.
 
 ## Course
 
-University of Michigan — EECS 373: Design of Microprocessor-Based Systems, Fall 2026.
+University of Michigan — EECS 373: Introduction to Embedded System Design, Fall 2026.
